@@ -380,7 +380,7 @@ export async function chatWithSarvam105B(params: {
 
 export type PrismQuestionSpec =
   | { type: "noul"; instructions: string }
-  | { type: "choice"; instructions: string; options: string[] }
+  | { type: "choice"; instructions: string; criteria: Record<string, string> }
   | { type: "score"; instructions: string; criteria: string[] };
 
 export interface PrismApiResponse {

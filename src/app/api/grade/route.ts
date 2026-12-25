@@ -149,7 +149,7 @@ export async function POST(req: Request) {
     // Build structured Prism state & questions
     const prismState = JSON.stringify({
       chapter_title: chapterTitle,
-      source_excerpt: chapterText.slice(0, 5000),
+      source_excerpt: chapterText.slice(0, 3000),
       expected_concepts: concepts.map((c) => ({ id: c.id, title: c.title, summary: c.summary })),
       common_misconception: commonMisconception,
       learner_spoken_recall: transcript,
@@ -175,12 +175,12 @@ export async function POST(req: Request) {
       gap_diagnosis: {
         type: "choice",
         instructions: "Classify the primary learning state of the learner's recall.",
-        options: [
-          "solid_understanding",
-          "omitted_key_step",
-          "factual_misconception",
-          "surface_buzzwords",
-        ],
+        criteria: {
+          solid_understanding: "Accurate and intuitive explanation of core mechanisms",
+          omitted_key_step: "Mostly accurate but skipped an important causal step",
+          factual_misconception: "Contains an explicit conceptual or factual error",
+          surface_buzzwords: "Mentions keywords without explaining how they work",
+        },
       },
     };
 
@@ -207,7 +207,7 @@ Return ONLY valid JSON:
 }
 
 Chapter (${chapterTitle}):
-${chapterText.slice(0, 4500)}
+${chapterText.slice(0, 3000)}
 
 Learner Recall:
 ${transcript}`;
@@ -245,7 +245,7 @@ ${transcript}`;
         },
         { role: "user", content: llmPrompt },
       ],
-      maxTokens: 750,
+      maxTokens: 500,
       temperature: 0.3,
       reasoningEffort: "none",
     })

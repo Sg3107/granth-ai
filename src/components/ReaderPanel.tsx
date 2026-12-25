@@ -88,7 +88,7 @@ export function ReaderPanel({
   const [importText, setImportText] = useState("");
   const [importLang, setImportLang] = useState<LanguageCode>("en-IN");
   const [startPage, setStartPage] = useState<number>(1);
-  const [endPage, setEndPage] = useState<number>(5);
+  const [endPage, setEndPage] = useState<number>(2);
   const [ocrMode, setOcrMode] = useState<"auto" | "force-ocr">("auto");
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
@@ -126,6 +126,13 @@ export function ReaderPanel({
 
   const handleTranslate = async (nextLang = targetLanguage, nextStyle = translationStyle) => {
     if (nextLang === chapter.sourceLanguage) return;
+    if (
+      chapter.translationLanguage === nextLang &&
+      chapter.translationStyle === nextStyle &&
+      chapter.translatedText
+    ) {
+      return;
+    }
     setTranslating(true);
     try {
       const res = await fetch("/api/translate", {
@@ -413,7 +420,7 @@ export function ReaderPanel({
               Drop a PDF, scanned book page, or handwritten note here
             </p>
             <p className="mt-1 text-xs text-[#6e6459]">
-              Digital PDFs extract <span className="font-semibold text-emerald-700">free (₹0)</span> locally · Scanned pages slice to your range (max 5 pages) for Document AI
+              Digital PDFs extract <span className="font-semibold text-emerald-700">free (₹0)</span> locally · Scanned pages slice to your range (max 3 pages) for Document AI
             </p>
           </div>
 
@@ -471,7 +478,7 @@ export function ReaderPanel({
               className="ml-auto rounded-lg border border-[#dfd7cb] bg-[#f7f4ee] px-2.5 py-1 text-xs outline-none focus:border-[#e05a1f]"
             >
               <option value="auto">Smart Mode (Free local PDF first · ₹0)</option>
-              <option value="force-ocr">Force Document AI OCR (max 5p)</option>
+              <option value="force-ocr">Force Document AI OCR (max 3p)</option>
             </select>
           </div>
 

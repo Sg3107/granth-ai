@@ -85,7 +85,7 @@ Return ONLY valid JSON with this exact schema:
 }
 
 Passage:
-${text.slice(0, 6000)}`;
+${text.slice(0, 3500)}`;
 
     const llm = await chatWithSarvam105B({
       model: "sarvam-105b",
@@ -93,7 +93,7 @@ ${text.slice(0, 6000)}`;
         { role: "system", content: "You are a precise curriculum designer. Output valid JSON only." },
         { role: "user", content: prompt },
       ],
-      maxTokens: 650,
+      maxTokens: 450,
       temperature: 0.2,
       reasoningEffort: "none",
     }).catch((err) => {

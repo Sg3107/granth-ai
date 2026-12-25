@@ -10,8 +10,8 @@ import {
 } from "@/lib/sarvam";
 import type { LanguageCode } from "@/lib/types";
 
-const MAX_DOC_AI_PAGES = 5;
-const MAX_LOCAL_PDF_PAGES = 20;
+const MAX_DOC_AI_PAGES = 3;
+const MAX_LOCAL_PDF_PAGES = 15;
 
 export async function POST(req: Request) {
   const startedAt = performance.now();
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
     const file = formData.get("file");
     const language = (formData.get("language") as LanguageCode) || "en-IN";
     const startPageRaw = Number(formData.get("startPage") ?? 1);
-    const endPageRaw = Number(formData.get("endPage") ?? 5);
+    const endPageRaw = Number(formData.get("endPage") ?? 2);
     const ocrMode = (formData.get("ocrMode") as string) || "auto"; // "auto" | "force-ocr"
 
     if (!(file instanceof Blob)) {
