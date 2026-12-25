@@ -9,6 +9,7 @@ import { TelemetryBar } from "@/components/TelemetryBar";
 import { SAMPLE_CHAPTERS } from "@/lib/samples";
 import { computeSm2FromPrism } from "@/lib/sm2";
 import {
+  deletePdfFileFromIdb,
   loadBooksFromIdb,
   loadCardsFromIdb,
   saveBooksToIdb,
@@ -84,6 +85,7 @@ export default function HomePage() {
   };
 
   const handleDeleteBook = (bookId: string) => {
+    void deletePdfFileFromIdb(bookId);
     setChapters((prev) => {
       const next = prev.filter((c) => c.id !== bookId);
       const safeNext = next.length > 0 ? next : SAMPLE_CHAPTERS;

@@ -3,9 +3,10 @@ import { loadChapters as loadLegacyChapters, loadFlashcards as loadLegacyCards }
 import type { Chapter, Flashcard } from "./types";
 
 const DB_NAME = "granth_ai_idb_v1";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const BOOKS_STORE = "books";
 const CARDS_STORE = "flashcards";
+const PDF_STORE = "pdf_files";
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -21,6 +22,9 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(CARDS_STORE)) {
         db.createObjectStore(CARDS_STORE, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(PDF_STORE)) {
+        db.createObjectStore(PDF_STORE);
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -87,6 +91,57 @@ export async function saveBooksToIdb(books: Chapter[]): Promise<void> {
     });
   } catch {
     // Fallback ignored cleanly
+  }
+}
+
+export async function savePdfFileToIdb(bookId: string, file: Blob): Promise<void> {
+  try {
+    const buffer = await file.arrayBuffer();
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(PDF_STORE, "readwrite");
+      tx.objectStore(PDF_STORE).put(
+        { buffer, type: file.type || "application/pdf" },
+        bookId
+      );
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore
+  }
+}
+
+export async function loadPdfFileFromIdb(bookId: string): Promise<Blob | null> {
+  try {
+    const db = await openDb();
+    const record = await new Promise<{ buffer: ArrayBuffer; type?: string } | null>(
+      (resolve, reject) => {
+        const tx = db.transaction(PDF_STORE, "readonly");
+        const req = tx.objectStore(PDF_STORE).get(bookId);
+        req.onsuccess = () =>
+          resolve((req.result as { buffer: ArrayBuffer; type?: string } | undefined) ?? null);
+        req.onerror = () => reject(req.error);
+      }
+    );
+    if (!record?.buffer) return null;
+    return new Blob([record.buffer], { type: record.type || "application/pdf" });
+  } catch {
+    return null;
+  }
+}
+
+export async function deletePdfFileFromIdb(bookId: string): Promise<void> {
+  try {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(PDF_STORE, "readwrite");
+      tx.objectStore(PDF_STORE).delete(bookId);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  } catch {
+    // ignore
   }
 }
 

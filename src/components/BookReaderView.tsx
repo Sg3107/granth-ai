@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { speakTextWithBulbul, stopAllAudio } from "@/lib/audio";
+import { loadPdfFileFromIdb, savePdfFileToIdb } from "@/lib/idb";
 import {
   SUPPORTED_LANGUAGES,
   type Chapter,
@@ -119,6 +120,8 @@ export function BookReaderView({
   const [jumpInput, setJumpInput] = useState("1");
   const [bookSearch, setBookSearch] = useState("");
   const [showBookSearch, setShowBookSearch] = useState(false);
+  const [readerDisplay, setReaderDisplay] = useState<"book" | "pdf" | "split">("book");
+  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
   const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
   const [speakingPage, setSpeakingPage] = useState<"left" | "right" | null>(null);
@@ -133,6 +136,7 @@ export function BookReaderView({
   const [importTheme, setImportTheme] = useState<NonNullable<Chapter["coverTheme"]>>("saffron");
   const [importText, setImportText] = useState("");
   const [importPages, setImportPages] = useState<string[] | null>(null);
+  const [selectedPdfFile, setSelectedPdfFile] = useState<File | null>(null);
   const [loadFullPdf, setLoadFullPdf] = useState(true);
   const [startPage, setStartPage] = useState(1);
   const [endPage, setEndPage] = useState(3);
@@ -150,6 +154,33 @@ export function BookReaderView({
   useEffect(() => {
     setJumpInput(String(leftPageNum + 1));
   }, [leftPageNum]);
+
+  // Load original PDF Blob from IndexedDB when opening a PDF-backed book
+  useEffect(() => {
+    let active = true;
+    let createdUrl: string | null = null;
+
+    if (!activeBook?.hasPdf) {
+      setPdfBlobUrl(null);
+      setReaderDisplay("book");
+      return;
+    }
+
+    void loadPdfFileFromIdb(activeBook.id).then((blob) => {
+      if (!active) return;
+      if (blob) {
+        createdUrl = URL.createObjectURL(blob);
+        setPdfBlobUrl(createdUrl);
+      } else {
+        setPdfBlobUrl(null);
+      }
+    });
+
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [activeBook?.id, activeBook?.hasPdf]);
 
   const leftRawText = bookPages[leftPageNum] ?? "";
   const rightRawText = bookPages[rightPageNum] ?? "";
@@ -380,6 +411,8 @@ export function BookReaderView({
   const handleImportFile = async (file: File) => {
     setImportError(null);
     setImporting(true);
+    const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
+    setSelectedPdfFile(isPdf ? file : null);
     setImportStatus(
       loadFullPdf && ocrMode === "auto"
         ? `Loading ALL pages of ${file.name} locally (₹0)...`
@@ -450,30 +483,40 @@ export function BookReaderView({
   };
 
   /**
-   * Saves the full book immediately to IndexedDB and opens the 3D Reader (₹0 AI spend!).
-   * AI concepts/cards/quiz are generated only later when the user clicks "Study This Spread".
+   * Saves both the extracted pages AND the original PDF Blob to IndexedDB (₹0 AI spend!).
    */
-  const handleCreateBookZeroCost = () => {
-    if (!importText.trim() || importText.trim().length < 20) {
+  const handleCreateBookZeroCost = async () => {
+    if (!selectedPdfFile && (!importText.trim() || importText.trim().length < 20)) {
       setImportError("Upload a PDF/notes or paste at least 20 characters first.");
       return;
     }
+    const bookId = `book-${Date.now()}`;
+    const hasOriginalPdf = Boolean(selectedPdfFile);
+    const fallbackNotice =
+      "Original PDF saved! Switch to 'Original PDF' or 'Split: PDF + Text' in the toolbar to view all pages directly.";
+    const cleanText = importText.trim() || fallbackNotice;
     const finalPages =
       importPages && importPages.length > 0
         ? importPages
-        : paginateTextIntoBookPages(importText.trim());
+        : paginateTextIntoBookPages(cleanText);
+
+    if (selectedPdfFile) {
+      await savePdfFileToIdb(bookId, selectedPdfFile);
+    }
 
     const newBook: Chapter = {
-      id: `book-${Date.now()}`,
-      title: importTitle.trim() || "Imported Book",
+      id: bookId,
+      title: importTitle.trim() || selectedPdfFile?.name.replace(/\.[^.]+$/, "") || "Imported Book",
       author: importAuthor.trim() || `${finalPages.length} Pages · Personal Library`,
-      subject: importSubject.trim() || "Full Book",
+      subject: importSubject.trim() || (hasOriginalPdf ? "PDF + Text" : "Full Book"),
       coverTheme: importTheme,
-      tldr: `Full ${finalPages.length}-page book loaded. Read any spread and click "Study This Spread (AI)" to generate cards, quiz, and voice recall.`,
+      tldr: `Full ${finalPages.length}-page book loaded. Switch freely between Original PDF, 3D Book Text, or Split View, then click "Study This Spread (AI)" anytime.`,
       sourceType: "paste",
       sourceLanguage: "en-IN",
       originalText: finalPages.slice(0, 2).join("\n\n"),
       pages: finalPages,
+      hasPdf: hasOriginalPdf,
+      pdfFileName: selectedPdfFile?.name,
       lastReadSpread: 0,
       concepts: [],
       commonMisconception: "Read a spread and click 'Study This Spread (AI)' to analyze traps.",
@@ -487,8 +530,10 @@ export function BookReaderView({
     setImportSubject("");
     setImportText("");
     setImportPages(null);
+    setSelectedPdfFile(null);
     setImportStatus(null);
     setSpreadIndex(0);
+    setReaderDisplay(hasOriginalPdf ? "split" : "book");
     setMode("reading");
   };
 
@@ -694,7 +739,7 @@ export function BookReaderView({
                   <button
                     type="button"
                     disabled={importing}
-                    onClick={handleCreateBookZeroCost}
+                    onClick={() => void handleCreateBookZeroCost()}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#e05a1f] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17] disabled:opacity-50"
                   >
                     <BookOpen className="h-3.5 w-3.5" />
@@ -755,7 +800,9 @@ export function BookReaderView({
 
                   <div className="relative z-10 space-y-3 pl-3">
                     <div className="flex items-center justify-between border-t border-white/15 pt-3 text-[11px] text-white/80">
-                      <span>{pagesCount} pages</span>
+                      <span>
+                        {pagesCount} pages{book.hasPdf ? " · PDF+Text" : ""}
+                      </span>
                       <span>
                         {bookmarkPage > 1 ? `Bookmark: p.${bookmarkPage}` : "Unread"}
                       </span>
@@ -842,6 +889,32 @@ export function BookReaderView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* 3-Way View Switcher: 3D Book (Text) | Original PDF | Split */}
+          {pdfBlobUrl && (
+            <div className="inline-flex rounded-xl border border-[#dfd7cb] bg-[#faf7f2] p-0.5 text-xs">
+              {(
+                [
+                  { id: "book", label: "3D Book" },
+                  { id: "split", label: "PDF + Text" },
+                  { id: "pdf", label: "Original PDF" },
+                ] as const
+              ).map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setReaderDisplay(v.id)}
+                  className={`rounded-lg px-2.5 py-1 font-bold transition ${
+                    readerDisplay === v.id
+                      ? "bg-[#171412] text-white shadow-xs"
+                      : "text-[#5c534a] hover:text-[#171412]"
+                  }`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Find in Book */}
           <button
             type="button"
@@ -958,69 +1031,116 @@ export function BookReaderView({
         </div>
       )}
 
-      {/* 3D Hardcover Open Book */}
-      <div className="book-perspective relative mx-auto max-w-[1160px]">
-        <div className="relative rounded-[28px] bg-gradient-to-b from-[#332720] to-[#231a15] p-3 shadow-[0_24px_60px_-15px_rgba(23,20,18,0.45)] sm:p-5">
-          <div className="relative overflow-hidden rounded-2xl border border-[#d6cbbd] bg-[#fdfaf3] shadow-inner">
-            <div className="grid min-h-[540px] md:grid-cols-2">
-              {/* LEFT PAGE */}
-              <div className="book-gutter-left relative flex flex-col justify-between border-b border-[#e8dfd2] p-7 sm:p-10 md:border-r md:border-b-0">
-                <div>
-                  <div className="mb-5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-widest text-[#94897c]">
-                    <span className="truncate">{activeBook?.title}</span>
-                    <button
-                      type="button"
-                      onClick={() => void handleSpeakPage("left")}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#f4efe7] px-2 py-0.5 text-[10px] font-bold text-[#524a42] hover:text-[#e05a1f]"
-                    >
-                      {speakingPage === "left" ? (
-                        <>
-                          <Square className="h-2.5 w-2.5 fill-current text-red-600" /> Stop
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="h-3 w-3 text-[#e05a1f]" /> Read
-                        </>
-                      )}
-                    </button>
-                  </div>
+      {/* Original PDF Full View OR Split (Original PDF + Extracted Text) */}
+      {pdfBlobUrl && readerDisplay === "pdf" ? (
+        <div className="overflow-hidden rounded-3xl border border-[#e4dcd0] bg-[#2a211b] p-3 shadow-xl">
+          <div className="mb-2 flex items-center justify-between px-2 text-xs text-[#e5ddd1]">
+            <span>Original PDF · {activeBook?.pdfFileName ?? activeBook?.title}</span>
+            <a
+              href={pdfBlobUrl}
+              download={activeBook?.pdfFileName ?? `${activeBook?.title ?? "book"}.pdf`}
+              className="rounded-lg bg-white/10 px-2.5 py-1 font-semibold text-white hover:bg-white/20"
+            >
+              Download PDF
+            </a>
+          </div>
+          <iframe
+            key={`${pdfBlobUrl}-${leftPageNum}`}
+            src={`${pdfBlobUrl}#page=${leftPageNum + 1}&view=FitH`}
+            title={activeBook?.title ?? "Original PDF"}
+            className="h-[680px] w-full rounded-2xl bg-white"
+          />
+        </div>
+      ) : pdfBlobUrl && readerDisplay === "split" ? (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="overflow-hidden rounded-3xl border border-[#e4dcd0] bg-[#2a211b] p-3 shadow-lg lg:col-span-6">
+            <div className="mb-2 flex items-center justify-between px-2 text-[11px] text-[#e5ddd1]">
+              <span>Original PDF (Page {leftPageNum + 1})</span>
+              <a
+                href={pdfBlobUrl}
+                download={activeBook?.pdfFileName ?? `${activeBook?.title ?? "book"}.pdf`}
+                className="rounded bg-white/10 px-2 py-0.5 font-semibold text-white hover:bg-white/20"
+              >
+                Download
+              </a>
+            </div>
+            <iframe
+              key={`${pdfBlobUrl}-split-${leftPageNum}`}
+              src={`${pdfBlobUrl}#page=${leftPageNum + 1}&view=FitH`}
+              title="Original PDF Split View"
+              className="h-[600px] w-full rounded-2xl bg-white"
+            />
+          </div>
 
-                  <div
-                    className={`max-h-[430px] overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass} ${
-                      leftPageNum === 0
-                        ? "first-letter:float-left first-letter:mr-2.5 first-letter:font-serif first-letter:text-5xl first-letter:font-bold first-letter:leading-[0.88] first-letter:text-[#e05a1f]"
-                        : ""
-                    }`}
-                  >
-                    {leftText}
-                  </div>
-                </div>
-
-                <div className="mt-6 flex items-center justify-between pt-3 text-xs text-[#8a7f73]">
-                  <button
-                    type="button"
-                    disabled={safeSpread === 0 || Boolean(flipDirection)}
-                    onClick={() => triggerPageTurn("prev")}
-                    className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold text-[#524a42] transition hover:bg-[#f2ece3] disabled:opacity-30"
-                  >
-                    <ChevronLeft className="h-4 w-4" /> Prev Page
-                  </button>
-                  <span className="font-mono text-[11px]">Page {leftPageNum + 1}</span>
-                </div>
+          <div className="flex flex-col justify-between rounded-3xl border border-[#e4dcd0] bg-[#fdfaf3] p-6 shadow-xs lg:col-span-6">
+            <div>
+              <div className="mb-4 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
+                <span>
+                  Extracted & Translatable Text · Pages {leftPageNum + 1}
+                  {rightText ? `–${rightPageNum + 1}` : ""}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleSpeakPage("left")}
+                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#171412] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f]"
+                >
+                  <Volume2 className="h-3 w-3 text-[#e05a1f]" />
+                  {speakingPage === "left" ? "Stop" : "Listen Page"}
+                </button>
               </div>
 
-              {/* RIGHT PAGE */}
-              <div className="book-gutter-right relative flex flex-col justify-between p-7 sm:p-10">
-                <div>
-                  <div className="mb-5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-widest text-[#94897c]">
-                    <span>{activeBook?.subject}</span>
-                    {rightText && (
+              <div
+                className={`max-h-[500px] space-y-5 overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass}`}
+              >
+                <div>{leftText}</div>
+                {rightText && (
+                  <div className="border-t border-[#e8dfd2] pt-4">
+                    <p className="mb-2 font-mono text-[10px] font-bold uppercase text-[#8a7f73]">
+                      Page {rightPageNum + 1}
+                    </p>
+                    {rightText}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-center justify-between border-t border-[#e8dfd2] pt-3 text-xs">
+              <button
+                type="button"
+                disabled={safeSpread === 0}
+                onClick={() => triggerPageTurn("prev")}
+                className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 font-semibold text-[#524a42] hover:bg-[#f2ece3] disabled:opacity-30"
+              >
+                <ChevronLeft className="h-4 w-4" /> Prev Spread
+              </button>
+              <button
+                type="button"
+                disabled={safeSpread >= totalSpreads - 1}
+                onClick={() => triggerPageTurn("next")}
+                className="inline-flex items-center gap-1 rounded-xl bg-[#171412] px-3 py-1.5 font-semibold text-white hover:bg-[#2d2723] disabled:opacity-30"
+              >
+                Next Spread <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* 3D Hardcover Open Book */
+        <div className="book-perspective relative mx-auto max-w-[1160px]">
+          <div className="relative rounded-[28px] bg-gradient-to-b from-[#332720] to-[#231a15] p-3 shadow-[0_24px_60px_-15px_rgba(23,20,18,0.45)] sm:p-5">
+            <div className="relative overflow-hidden rounded-2xl border border-[#d6cbbd] bg-[#fdfaf3] shadow-inner">
+              <div className="grid min-h-[540px] md:grid-cols-2">
+                {/* LEFT PAGE */}
+                <div className="book-gutter-left relative flex flex-col justify-between border-b border-[#e8dfd2] p-7 sm:p-10 md:border-r md:border-b-0">
+                  <div>
+                    <div className="mb-5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-widest text-[#94897c]">
+                      <span className="truncate">{activeBook?.title}</span>
                       <button
                         type="button"
-                        onClick={() => void handleSpeakPage("right")}
+                        onClick={() => void handleSpeakPage("left")}
                         className="inline-flex items-center gap-1 rounded-lg bg-[#f4efe7] px-2 py-0.5 text-[10px] font-bold text-[#524a42] hover:text-[#e05a1f]"
                       >
-                        {speakingPage === "right" ? (
+                        {speakingPage === "left" ? (
                           <>
                             <Square className="h-2.5 w-2.5 fill-current text-red-600" /> Stop
                           </>
@@ -1030,96 +1150,144 @@ export function BookReaderView({
                           </>
                         )}
                       </button>
+                    </div>
+
+                    <div
+                      className={`max-h-[430px] overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass} ${
+                        leftPageNum === 0
+                          ? "first-letter:float-left first-letter:mr-2.5 first-letter:font-serif first-letter:text-5xl first-letter:font-bold first-letter:leading-[0.88] first-letter:text-[#e05a1f]"
+                          : ""
+                      }`}
+                    >
+                      {leftText}
+                    </div>
+                  </div>
+
+                  <div className="mt-6 flex items-center justify-between pt-3 text-xs text-[#8a7f73]">
+                    <button
+                      type="button"
+                      disabled={safeSpread === 0 || Boolean(flipDirection)}
+                      onClick={() => triggerPageTurn("prev")}
+                      className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold text-[#524a42] transition hover:bg-[#f2ece3] disabled:opacity-30"
+                    >
+                      <ChevronLeft className="h-4 w-4" /> Prev Page
+                    </button>
+                    <span className="font-mono text-[11px]">Page {leftPageNum + 1}</span>
+                  </div>
+                </div>
+
+                {/* RIGHT PAGE */}
+                <div className="book-gutter-right relative flex flex-col justify-between p-7 sm:p-10">
+                  <div>
+                    <div className="mb-5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-widest text-[#94897c]">
+                      <span>{activeBook?.subject}</span>
+                      {rightText && (
+                        <button
+                          type="button"
+                          onClick={() => void handleSpeakPage("right")}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#f4efe7] px-2 py-0.5 text-[10px] font-bold text-[#524a42] hover:text-[#e05a1f]"
+                        >
+                          {speakingPage === "right" ? (
+                            <>
+                              <Square className="h-2.5 w-2.5 fill-current text-red-600" /> Stop
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="h-3 w-3 text-[#e05a1f]" /> Read
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+
+                    {rightText ? (
+                      <div
+                        className={`max-h-[430px] overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass}`}
+                      >
+                        {rightText}
+                      </div>
+                    ) : (
+                      <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e4dcd0] bg-[#faf7f2] p-6 text-center">
+                        <Sparkles className="mb-2 h-6 w-6 text-[#e05a1f]" />
+                        <p className="font-serif text-base font-bold text-[#171412]">
+                          End of Book
+                        </p>
+                        <p className="mt-1 text-xs text-[#665e56]">
+                          Ready to generate flashcards, quiz & test your voice recall?
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => void handleStudyCurrentSpread()}
+                          className="mt-3 rounded-xl bg-[#e05a1f] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17]"
+                        >
+                          Study Final Page (AI) →
+                        </button>
+                      </div>
                     )}
                   </div>
 
-                  {rightText ? (
-                    <div
-                      className={`max-h-[430px] overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass}`}
+                  <div className="mt-6 flex items-center justify-between pt-3 text-xs text-[#8a7f73]">
+                    <span className="font-mono text-[11px]">
+                      {rightText ? `Page ${rightPageNum + 1}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={safeSpread >= totalSpreads - 1 || Boolean(flipDirection)}
+                      onClick={() => triggerPageTurn("next")}
+                      className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold text-[#524a42] transition hover:bg-[#f2ece3] disabled:opacity-30"
                     >
-                      {rightText}
-                    </div>
-                  ) : (
-                    <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e4dcd0] bg-[#faf7f2] p-6 text-center">
-                      <Sparkles className="mb-2 h-6 w-6 text-[#e05a1f]" />
-                      <p className="font-serif text-base font-bold text-[#171412]">
-                        End of Book
-                      </p>
-                      <p className="mt-1 text-xs text-[#665e56]">
-                        Ready to generate flashcards, quiz & test your voice recall?
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => void handleStudyCurrentSpread()}
-                        className="mt-3 rounded-xl bg-[#e05a1f] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17]"
-                      >
-                        Study Final Page (AI) →
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-6 flex items-center justify-between pt-3 text-xs text-[#8a7f73]">
-                  <span className="font-mono text-[11px]">
-                    {rightText ? `Page ${rightPageNum + 1}` : ""}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={safeSpread >= totalSpreads - 1 || Boolean(flipDirection)}
-                    onClick={() => triggerPageTurn("next")}
-                    className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold text-[#524a42] transition hover:bg-[#f2ece3] disabled:opacity-30"
-                  >
-                    Next Page <ChevronRight className="h-4 w-4" />
-                  </button>
+                      Next Page <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-[#d6cbbd] shadow-[0_0_18px_rgba(23,20,18,0.22)] md:block" />
+
+              {/* 3D Animated Page-Turn Leaf */}
+              {flipDirection === "next" && (
+                <div className="animate-page-next pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-1/2 border-l border-[#dfd5c7] bg-[#fdfaf3] p-10 md:block">
+                  <div className="backface-hidden font-serif text-[#1e1a17]/70 whitespace-pre-line text-[15px] leading-7">
+                    {rightRawText.slice(0, 900)}
+                  </div>
+                  <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#f6f0e4] p-10" />
+                </div>
+              )}
+
+              {flipDirection === "prev" && (
+                <div className="animate-page-prev pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-1/2 border-r border-[#dfd5c7] bg-[#fdfaf3] p-10 md:block">
+                  <div className="backface-hidden font-serif text-[#1e1a17]/70 whitespace-pre-line text-[15px] leading-7">
+                    {leftRawText.slice(0, 900)}
+                  </div>
+                  <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#f6f0e4] p-10" />
+                </div>
+              )}
             </div>
-
-            <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-[#d6cbbd] shadow-[0_0_18px_rgba(23,20,18,0.22)] md:block" />
-
-            {/* 3D Animated Page-Turn Leaf */}
-            {flipDirection === "next" && (
-              <div className="animate-page-next pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-1/2 border-l border-[#dfd5c7] bg-[#fdfaf3] p-10 md:block">
-                <div className="backface-hidden font-serif text-[#1e1a17]/70 whitespace-pre-line text-[15px] leading-7">
-                  {rightRawText.slice(0, 900)}
-                </div>
-                <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#f6f0e4] p-10" />
-              </div>
-            )}
-
-            {flipDirection === "prev" && (
-              <div className="animate-page-prev pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-1/2 border-r border-[#dfd5c7] bg-[#fdfaf3] p-10 md:block">
-                <div className="backface-hidden font-serif text-[#1e1a17]/70 whitespace-pre-line text-[15px] leading-7">
-                  {leftRawText.slice(0, 900)}
-                </div>
-                <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#f6f0e4] p-10" />
-              </div>
-            )}
           </div>
+
+          {/* Scrubber Slider for Fast Multi-Page Navigation */}
+          {totalSpreads > 1 && (
+            <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e4dcd0] bg-white px-4 py-2">
+              <span className="font-mono text-[11px] font-semibold text-[#7a7167]">p.1</span>
+              <input
+                type="range"
+                min={0}
+                max={totalSpreads - 1}
+                value={safeSpread}
+                onChange={(e) => {
+                  const idx = Number(e.target.value);
+                  setSpreadIndex(idx);
+                  if (activeBook) onUpdateBook({ ...activeBook, lastReadSpread: idx });
+                }}
+                className="flex-1 accent-[#e05a1f]"
+              />
+              <span className="font-mono text-[11px] font-semibold text-[#7a7167]">
+                p.{bookPages.length}
+              </span>
+            </div>
+          )}
         </div>
-
-        {/* Scrubber Slider for Fast Multi-Page Navigation */}
-        {totalSpreads > 1 && (
-          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e4dcd0] bg-white px-4 py-2">
-            <span className="font-mono text-[11px] font-semibold text-[#7a7167]">p.1</span>
-            <input
-              type="range"
-              min={0}
-              max={totalSpreads - 1}
-              value={safeSpread}
-              onChange={(e) => {
-                const idx = Number(e.target.value);
-                setSpreadIndex(idx);
-                if (activeBook) onUpdateBook({ ...activeBook, lastReadSpread: idx });
-              }}
-              className="flex-1 accent-[#e05a1f]"
-            />
-            <span className="font-mono text-[11px] font-semibold text-[#7a7167]">
-              p.{bookPages.length}
-            </span>
-          </div>
-        )}
-      </div>
+      )}
     </section>
   );
 }

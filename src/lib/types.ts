@@ -66,6 +66,8 @@ export interface Chapter {
   sourceLanguage: LanguageCode;
   originalText: string;
   pages?: string[];
+  hasPdf?: boolean;
+  pdfFileName?: string;
   lastReadSpread?: number;
   translatedText?: string;
   translationLanguage?: LanguageCode;
