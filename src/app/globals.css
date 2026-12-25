@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-serif: "Georgia", "Cambria", "Times New Roman", serif;
+  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+}
+
+:root {
+  --bg-parchment: #faf7f2;
+  --bg-surface: #ffffff;
+  --ink-primary: #1a1715;
+  --ink-muted: #645c54;
+  --border-warm: #e6dfd5;
+  --accent-saffron: #d95d24;
+  --accent-saffron-soft: #fff1ea;
+}
+
+body {
+  background-color: var(--bg-parchment);
+  color: var(--ink-primary);
+  font-feature-settings: "kern" 1, "liga" 1;
+}
+
+/* Custom subtle scrollbars for reading pane */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d8cfc3;
+  border-radius: 9999px;
+}
