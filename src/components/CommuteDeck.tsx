@@ -7,6 +7,7 @@ import {
   Headphones,
   Play,
   RotateCcw,
+  RotateCw,
   Square,
   Trash2,
   Volume2,
@@ -33,7 +34,7 @@ export function CommuteDeck({
   const [commutePlaying, setCommutePlaying] = useState(false);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
   const [phaseLabel, setPhaseLabel] = useState<string>("");
-  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+  const [flippedIds, setFlippedIds] = useState<Record<string, boolean>>({});
   const abortRef = useRef(false);
 
   const dueCards = cards.filter((c) => c.nextReviewAt <= Date.now());
@@ -59,10 +60,12 @@ export function CommuteDeck({
     abortRef.current = false;
     setCommutePlaying(true);
 
-    for (const card of deckToPlay) {
+    for (let i = 0; i < deckToPlay.length; i++) {
+      const card = deckToPlay[i];
       if (abortRef.current) break;
       setActiveCardId(card.id);
-      setPhaseLabel("Reading Question via Bulbul v4 Flash...");
+      setFlippedIds((prev) => ({ ...prev, [card.id]: false }));
+      setPhaseLabel(`Card ${i + 1}/${deckToPlay.length} · Speaking Question...`);
 
       try {
         await speakTextWithBulbul({
@@ -75,16 +78,15 @@ export function CommuteDeck({
       }
       if (abortRef.current) break;
 
-      // 3-second mental recall pause
       for (let s = 3; s >= 1; s--) {
         if (abortRef.current) break;
-        setPhaseLabel(`Think of your answer... (${s}s)`);
+        setPhaseLabel(`Card ${i + 1}/${deckToPlay.length} · Recall pause (${s}s)...`);
         await new Promise((r) => setTimeout(r, 1000));
       }
       if (abortRef.current) break;
 
-      setRevealedIds((prev) => ({ ...prev, [card.id]: true }));
-      setPhaseLabel("Reading Answer & Memory Hook...");
+      setFlippedIds((prev) => ({ ...prev, [card.id]: true }));
+      setPhaseLabel(`Card ${i + 1}/${deckToPlay.length} · Speaking Answer & Hook...`);
       try {
         await speakTextWithBulbul({
           text: `Answer: ${card.back}. Memory hook: ${card.memoryHook}`,
@@ -96,7 +98,7 @@ export function CommuteDeck({
       }
 
       if (abortRef.current) break;
-      await new Promise((r) => setTimeout(r, 900));
+      await new Promise((r) => setTimeout(r, 850));
     }
 
     setCommutePlaying(false);
@@ -107,7 +109,8 @@ export function CommuteDeck({
   const playSingleCard = async (card: Flashcard) => {
     stopCommuteLoop();
     setActiveCardId(card.id);
-    setPhaseLabel("Playing card...");
+    setFlippedIds((prev) => ({ ...prev, [card.id]: true }));
+    setPhaseLabel("Playing card via Bulbul v4 Flash...");
     try {
       await speakTextWithBulbul({
         text: `${card.front}. ${card.back}`,
@@ -120,19 +123,24 @@ export function CommuteDeck({
     }
   };
 
+  const toggleFlip = (id: string) => {
+    setFlippedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
   return (
-    <section className="rounded-2xl border border-[#e6dfd5] bg-white p-6 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#eee7dd] pb-5">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#fff1ea] text-[#d95d24]">
+    <section className="overflow-hidden rounded-3xl border border-[#e4dcd0] bg-white shadow-[0_10px_35px_-15px_rgba(23,20,18,0.08)]">
+      {/* Header & Hands-Free Player */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#efe8de] bg-gradient-to-r from-[#fffaf5] to-white px-6 py-5">
+        <div className="flex items-center gap-3.5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e05a1f] to-[#f07d38] text-white shadow-sm">
             <Headphones className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-[#8a7f73]">
-              Step 3 · Bulbul v4 Flash Hands-Free Revision
-            </p>
-            <h2 className="font-serif text-xl font-semibold text-[#1a1715]">
-              Commute Audio Flashcard Deck ({dueCards.length} due · {cards.length} total)
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
+              Step 3 · Bulbul v4 Flash Hands-Free Audio Deck
+            </span>
+            <h2 className="font-serif text-xl font-bold text-[#171412]">
+              Commute Revision ({dueCards.length} due · {cards.length} total)
             </h2>
           </div>
         </div>
@@ -141,133 +149,176 @@ export function CommuteDeck({
           type="button"
           disabled={deckToPlay.length === 0}
           onClick={() => (commutePlaying ? stopCommuteLoop() : void startCommuteLoop())}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition ${
-            commutePlaying ? "bg-red-600 hover:bg-red-700" : "bg-[#d95d24] hover:bg-[#bf4e1a]"
-          } disabled:opacity-50`}
+          className={`inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 ${
+            commutePlaying
+              ? "bg-red-600 hover:bg-red-700"
+              : "bg-[#171412] hover:bg-[#2d2723]"
+          } disabled:opacity-45`}
         >
           {commutePlaying ? (
             <>
-              <Square className="h-3.5 w-3.5 fill-current" /> Stop Commute Mode
+              <Square className="h-3.5 w-3.5 fill-current" /> Stop Commute Player
             </>
           ) : (
             <>
-              <Play className="h-3.5 w-3.5 fill-current" /> Start Hands-Free Commute Loop
+              <Play className="h-3.5 w-3.5 fill-current text-[#ff8b52]" /> Start Hands-Free Audio Loop
             </>
           )}
         </button>
       </div>
 
-      {phaseLabel && (
-        <div className="mt-4 flex items-center justify-between rounded-xl border border-[#f5d5c6] bg-[#fff7f3] px-4 py-2.5 text-xs font-medium text-[#b44413]">
-          <span>{phaseLabel}</span>
-          <span className="font-mono">bulbul:v4-flash · {preferredLanguage}</span>
-        </div>
-      )}
+      <div className="p-6">
+        {/* Live Audio Bar */}
+        {phaseLabel && (
+          <div className="animate-fade-up mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#171412] px-4 py-3 text-xs text-white shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="flex h-4 items-end gap-0.5">
+                <span className="eq-bar h-4 w-1 rounded-full bg-[#ff8b52]" />
+                <span className="eq-bar h-2.5 w-1 rounded-full bg-[#ff8b52] [animation-delay:150ms]" />
+                <span className="eq-bar h-3.5 w-1 rounded-full bg-[#ff8b52] [animation-delay:300ms]" />
+                <span className="eq-bar h-2 w-1 rounded-full bg-[#ff8b52] [animation-delay:450ms]" />
+              </div>
+              <span className="font-semibold">{phaseLabel}</span>
+            </div>
+            <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-[#ffab80]">
+              bulbul:v4-flash · {preferredLanguage}
+            </span>
+          </div>
+        )}
 
-      {cards.length === 0 ? (
-        <div className="py-12 text-center text-sm text-[#7a7167]">
-          Complete a spoken recall session first to auto-generate Prism-scheduled flashcards.
-        </div>
-      ) : (
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
-          {cards.map((card) => {
-            const isDue = card.nextReviewAt <= Date.now();
-            const isActive = activeCardId === card.id;
-            const isRevealed = Boolean(revealedIds[card.id]);
+        {cards.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#dfd7cb] bg-[#faf7f2] py-14 text-center text-sm text-[#7a7167]">
+            Complete a spoken recall session first to auto-generate Prism-scheduled 3D flashcards.
+          </div>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {cards.map((card) => {
+              const isDue = card.nextReviewAt <= Date.now();
+              const isActive = activeCardId === card.id;
+              const isFlipped = Boolean(flippedIds[card.id]);
 
-            return (
-              <div
-                key={card.id}
-                className={`flex flex-col justify-between rounded-2xl border p-4 transition ${
-                  isActive
-                    ? "border-[#d95d24] bg-[#fff9f5] ring-2 ring-[#fde2d4]"
-                    : "border-[#e6dfd5] bg-[#fcfaf7]"
-                }`}
-              >
-                <div>
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-[#8a7f73]">
-                      {card.chapterTitle}
-                    </span>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                          isDue
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-emerald-100 text-emerald-800"
+              return (
+                <div key={card.id} className="flex flex-col gap-2.5">
+                  {/* 3D Flippable Flashcard */}
+                  <div
+                    onClick={() => toggleFlip(card.id)}
+                    className="perspective-1000 h-56 cursor-pointer"
+                  >
+                    <div
+                      className={`preserve-3d relative h-full w-full transition-transform duration-500 ${
+                        isFlipped ? "rotate-y-180" : ""
+                      }`}
+                    >
+                      {/* Front Face (Question) */}
+                      <div
+                        className={`backface-hidden absolute inset-0 flex flex-col justify-between rounded-2xl border p-4 shadow-xs ${
+                          isActive
+                            ? "border-[#e05a1f] bg-[#fff8f3] ring-2 ring-[#fde2d4]"
+                            : "border-[#e4dcd0] bg-[#fcfaf7] hover:border-[#d3c7b8]"
                         }`}
                       >
-                        <Clock className="h-3 w-3" />
-                        {isDue ? "Due Now" : formatIntervalLabel(card.intervalDays)}
-                      </span>
-                      <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[11px] text-[#5c534a] border border-[#e6dfd5]">
-                        {Math.round(card.lastMasteryProb * 100)}%
-                      </span>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-[10px] font-bold uppercase tracking-wider text-[#8a7f73]">
+                            {card.chapterTitle}
+                          </span>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                isDue
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-emerald-100 text-emerald-800"
+                              }`}
+                            >
+                              <Clock className="h-2.5 w-2.5" />
+                              {isDue ? "Due" : formatIntervalLabel(card.intervalDays)}
+                            </span>
+                            <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-[#5c534a] ring-1 ring-[#e4dcd0]">
+                              {Math.round(card.lastMasteryProb * 100)}%
+                            </span>
+                          </div>
+                        </div>
+
+                        <p className="font-serif text-base font-bold leading-snug text-[#171412]">
+                          {card.front}
+                        </p>
+
+                        <div className="flex items-center justify-between text-[11px] font-semibold text-[#e05a1f]">
+                          <span>Tap card to flip</span>
+                          <RotateCw className="h-3.5 w-3.5" />
+                        </div>
+                      </div>
+
+                      {/* Back Face (Answer & Hook) */}
+                      <div
+                        className={`backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between rounded-2xl border p-4 shadow-xs ${
+                          isActive
+                            ? "border-[#e05a1f] bg-[#fff4ec] ring-2 ring-[#fde2d4]"
+                            : "border-[#e05a1f]/40 bg-[#fffaf6]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#e05a1f]">
+                          <span>Answer & Memory Hook</span>
+                          <RotateCw className="h-3 w-3" />
+                        </div>
+
+                        <div className="space-y-2 overflow-y-auto pr-1 text-xs leading-relaxed text-[#171412]">
+                          <p className="font-medium">{card.back}</p>
+                          <p className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-[#b84210] ring-1 ring-[#f3d4c4]">
+                            Hook: {card.memoryHook}
+                          </p>
+                        </div>
+
+                        <span className="text-[11px] font-medium text-[#7a7167]">
+                          Tap to view question
+                        </span>
+                      </div>
                     </div>
                   </div>
 
-                  <p className="font-serif text-base font-semibold text-[#1a1715]">{card.front}</p>
-
-                  {isRevealed ? (
-                    <div className="mt-3 rounded-xl border border-[#e6dfd5] bg-white p-3 text-xs leading-relaxed text-[#2d2824]">
-                      <p>{card.back}</p>
-                      <p className="mt-1.5 font-medium text-[#d95d24]">
-                        Hook: {card.memoryHook}
-                      </p>
+                  {/* Card Footer Actions */}
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void playSingleCard(card)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#dfd7cb] bg-white px-2.5 py-1 text-xs font-semibold text-[#171412] transition hover:border-[#e05a1f]"
+                      >
+                        <Volume2 className="h-3.5 w-3.5 text-[#e05a1f]" />
+                        Play
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteCard(card.id)}
+                        className="rounded-xl p-1.5 text-[#8a7f73] transition hover:bg-red-50 hover:text-red-600"
+                        title="Delete flashcard"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setRevealedIds((p) => ({ ...p, [card.id]: true }))}
-                      className="mt-3 text-xs font-semibold text-[#d95d24] hover:underline"
-                    >
-                      Reveal Answer & Memory Hook
-                    </button>
-                  )}
-                </div>
 
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#eee7dd] pt-3">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => void playSingleCard(card)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#dfd7cb] bg-white px-2.5 py-1 text-xs font-medium text-[#1a1715] hover:border-[#d95d24]"
-                    >
-                      <Volume2 className="h-3.5 w-3.5 text-[#d95d24]" />
-                      Play
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteCard(card.id)}
-                      className="inline-flex items-center rounded-lg border border-transparent p-1.5 text-[#8a7f73] hover:bg-red-50 hover:text-red-600"
-                      title="Delete flashcard"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onReviewCard(card.id, false)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100"
-                    >
-                      <RotateCcw className="h-3 w-3" /> Reset
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onReviewCard(card.id, true)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
-                    >
-                      <CheckCircle2 className="h-3 w-3" /> Got It
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onReviewCard(card.id, false)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                      >
+                        <RotateCcw className="h-3 w-3" /> Reset
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onReviewCard(card.id, true)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                      >
+                        <CheckCircle2 className="h-3 w-3" /> Got It
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

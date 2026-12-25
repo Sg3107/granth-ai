@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookMarked, Flame, Headphones, Layers } from "lucide-react";
+import { BookMarked, Flame, Headphones, Layers, Sparkles } from "lucide-react";
 import { CommuteDeck } from "@/components/CommuteDeck";
 import { ReaderPanel } from "@/components/ReaderPanel";
 import { TelemetryBar } from "@/components/TelemetryBar";
@@ -34,7 +34,6 @@ export default function HomePage() {
   const [activeView, setActiveView] = useState<"studio" | "commute">("studio");
   const [blurForRecall, setBlurForRecall] = useState(false);
 
-  // Hydrate persisted local chapters, flashcards, streak & live API status
   useEffect(() => {
     const storedChapters = loadChapters();
     setChapters(storedChapters);
@@ -127,62 +126,47 @@ export default function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Top Studio Header */}
-      <header className="sticky top-0 z-20 border-b border-[#e6dfd5] bg-[#faf7f2]/95 backdrop-blur-sm">
+      {/* Glassmorphic Studio Header */}
+      <header className="sticky top-0 z-30 border-b border-[#e5ddd1]/90 bg-[#f7f4ee]/85 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#d95d24] text-white shadow-xs">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e05a1f] to-[#f58536] text-white shadow-sm">
               <BookMarked className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="font-serif text-xl font-bold tracking-tight text-[#1a1715]">
+                <h1 className="font-serif text-xl font-bold tracking-tight text-[#171412]">
                   GranthAI
                 </h1>
-                <span className="rounded-md bg-[#fff1ea] px-1.5 py-0.5 text-[11px] font-semibold text-[#b84614]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-bold text-[#c84d17] ring-1 ring-[#f4d0be]">
+                  <Sparkles className="h-2.5 w-2.5" />
                   Smriti
                 </span>
               </div>
-              <p className="text-[11px] text-[#6d6359]">
-                Document AI · Mayura · Saaras v4 · Sarvam 105B · Prism · Bulbul v4 Flash
+              <p className="text-[11px] font-medium text-[#6e6459]">
+                Voice & Active Recall Companion · 6-Product Sarvam AI Stack
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Chapter Switcher */}
-            <select
-              value={activeChapter.id}
-              onChange={(e) => {
-                setActiveChapterId(e.target.value);
-                setBlurForRecall(false);
-              }}
-              className="max-w-[260px] truncate rounded-xl border border-[#dfd7cb] bg-white px-3 py-1.5 text-xs font-medium text-[#1a1715] outline-none focus:border-[#d95d24]"
-            >
-              {chapters.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
-
-            {/* Streak Badge */}
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#e6dfd5] bg-white px-3 py-1.5 text-xs font-medium text-[#2d2824]">
-              <Flame className="h-3.5 w-3.5 text-[#d95d24]" />
+            {/* Streak & XP Pill */}
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e4dcd0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2d2824] shadow-xs">
+              <Flame className="h-3.5 w-3.5 text-[#e05a1f]" />
               <span>{streak.days}d streak</span>
-              <span className="text-[#a59b8f]">·</span>
-              <span>{streak.totalRecalls} recalls</span>
+              <span className="text-[#bfb5a8]">·</span>
+              <span className="font-mono text-[#e05a1f]">{streak.totalRecalls} recalls</span>
             </div>
 
             {/* Studio / Commute Mode Switch */}
-            <div className="flex rounded-xl border border-[#dfd7cb] bg-white p-0.5">
+            <div className="flex rounded-full border border-[#dfd7cb] bg-white p-1 shadow-xs">
               <button
                 type="button"
                 onClick={() => setActiveView("studio")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold transition ${
                   activeView === "studio"
-                    ? "bg-[#1a1715] text-white"
-                    : "text-[#5c534a] hover:text-[#1a1715]"
+                    ? "bg-[#171412] text-white shadow-xs"
+                    : "text-[#5c534a] hover:text-[#171412]"
                 }`}
               >
                 <Layers className="h-3.5 w-3.5" />
@@ -191,16 +175,16 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setActiveView("commute")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold transition ${
                   activeView === "commute"
-                    ? "bg-[#1a1715] text-white"
-                    : "text-[#5c534a] hover:text-[#1a1715]"
+                    ? "bg-[#171412] text-white shadow-xs"
+                    : "text-[#5c534a] hover:text-[#171412]"
                 }`}
               >
                 <Headphones className="h-3.5 w-3.5" />
                 Commute Deck
                 {dueCount > 0 && (
-                  <span className="rounded-full bg-[#d95d24] px-1.5 py-0.2 text-[10px] text-white">
+                  <span className="rounded-full bg-[#e05a1f] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
                     {dueCount}
                   </span>
                 )}
@@ -208,12 +192,51 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+
+        {/* Interactive Chapter Rail */}
+        <div className="border-t border-[#ece4d8]/80 bg-white/60">
+          <div className="mx-auto flex max-w-[1440px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6">
+            <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-[#8a7f73]">
+              Library:
+            </span>
+            {chapters.map((c) => {
+              const isSelected = c.id === activeChapter.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveChapterId(c.id);
+                    setBlurForRecall(false);
+                    setActiveView("studio");
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    isSelected
+                      ? "bg-[#171412] text-white shadow-xs"
+                      : "bg-white text-[#524a42] ring-1 ring-[#e4dcd0] hover:ring-[#e05a1f]"
+                  }`}
+                >
+                  <span className="max-w-[210px] truncate">{c.title}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      isSelected
+                        ? "bg-white/15 text-[#ff9f6e]"
+                        : "bg-[#faf7f2] text-[#8a7f73]"
+                    }`}
+                  >
+                    {c.concepts.length}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </header>
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">
         {activeView === "studio" ? (
-          <div className="grid gap-5 lg:grid-cols-12">
+          <div className="grid gap-6 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <ReaderPanel
                 chapter={activeChapter}
