@@ -17,6 +17,7 @@ import { formatIntervalLabel } from "@/lib/sm2";
 import type { Flashcard, LanguageCode, TelemetryEntry } from "@/lib/types";
 
 interface CommuteDeckProps {
+  embedded?: boolean;
   cards: Flashcard[];
   preferredLanguage: LanguageCode;
   onReviewCard: (cardId: string, remembered: boolean) => void;
@@ -25,6 +26,7 @@ interface CommuteDeckProps {
 }
 
 export function CommuteDeck({
+  embedded = false,
   cards,
   preferredLanguage,
   onReviewCard,
@@ -128,9 +130,19 @@ export function CommuteDeck({
   };
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-[#e4dcd0] bg-white shadow-[0_10px_35px_-15px_rgba(23,20,18,0.08)]">
+    <section
+      className={
+        embedded
+          ? "overflow-hidden"
+          : "overflow-hidden rounded-3xl border border-[#e4dcd0] bg-white shadow-[0_10px_35px_-15px_rgba(23,20,18,0.08)]"
+      }
+    >
       {/* Header & Hands-Free Player */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#efe8de] bg-gradient-to-r from-[#fffaf5] to-white px-6 py-5">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-4 border-b border-[#efe8de] ${
+          embedded ? "bg-[#faf7f2] px-5 py-3.5" : "bg-gradient-to-r from-[#fffaf5] to-white px-6 py-5"
+        }`}
+      >
         <div className="flex items-center gap-3.5">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e05a1f] to-[#f07d38] text-white shadow-sm">
             <Headphones className="h-5 w-5" />
@@ -191,7 +203,7 @@ export function CommuteDeck({
             Complete a spoken recall session first to auto-generate Prism-scheduled 3D flashcards.
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className={embedded ? "grid gap-4 sm:grid-cols-2" : "grid gap-5 md:grid-cols-2 lg:grid-cols-3"}>
             {cards.map((card) => {
               const isDue = card.nextReviewAt <= Date.now();
               const isActive = activeCardId === card.id;

@@ -7,21 +7,34 @@ import {
   isInsufficientCreditsError,
   safeParseJson,
 } from "@/lib/sarvam";
-import type { ConceptNode } from "@/lib/types";
+import type { ConceptNode, GeneratedFlashcardDraft, QuizQuestion } from "@/lib/types";
 
-interface ConceptExtractionResponse {
+interface StudyPackResponse {
   title?: string;
+  tldr?: string;
   concepts?: Array<{
     title: string;
     summary: string;
+    analogy?: string;
     keyTerms?: string[];
   }>;
   commonMisconception?: string;
+  starterFlashcards?: GeneratedFlashcardDraft[];
+  quiz?: Array<{
+    question: string;
+    options: string[];
+    correctIndex: number;
+    explanation: string;
+  }>;
 }
 
-function buildHeuristicConcepts(text: string): {
+function buildHeuristicStudyPack(text: string, titleHint?: string): {
+  title: string;
+  tldr: string;
   concepts: ConceptNode[];
   commonMisconception: string;
+  starterFlashcards: GeneratedFlashcardDraft[];
+  quiz: QuizQuestion[];
 } {
   const sentences = text
     .split(/(?<=[.!?])\s+/)
@@ -36,19 +49,44 @@ function buildHeuristicConcepts(text: string): {
         .split(/\s+/)
         .filter((w) => w.length > 4)
         .slice(0, 4);
+      const conceptTitle = words.slice(0, 3).join(" ") || `Key Idea ${idx + 1}`;
       return {
         id: `c${idx + 1}`,
-        title: words.slice(0, 3).join(" ") || `Key Concept ${idx + 1}`,
-        summary: s.slice(0, 160),
+        title: conceptTitle,
+        summary: s.slice(0, 170),
+        analogy: `Think of "${conceptTitle}" as the building block that connects the cause to its outcome in this passage.`,
         keyTerms: words,
       };
     }
   );
 
+  const starterFlashcards: GeneratedFlashcardDraft[] = concepts.map((c) => ({
+    front: `Explain "${c.title}" in simple everyday words.`,
+    back: c.summary,
+    memoryHook: c.keyTerms.length > 0 ? `Keywords: ${c.keyTerms.join(" · ")}` : c.title,
+  }));
+
+  const quiz: QuizQuestion[] = concepts.slice(0, 2).map((c, idx) => ({
+    id: `q${idx + 1}`,
+    question: `Which statement best matches "${c.title}"?`,
+    options: [
+      c.summary,
+      "It is an unrelated side effect that plays no role.",
+      "It only applies when no energy or input is present.",
+      "None of the mechanisms described in the text.",
+    ],
+    correctIndex: 0,
+    explanation: c.summary,
+  }));
+
   return {
+    title: titleHint?.trim() || "Custom Study Chapter",
+    tldr: sentences[0]?.slice(0, 180) || text.slice(0, 180),
     concepts,
     commonMisconception:
       "Confusing surface definitions with the underlying cause-and-effect mechanism.",
+    starterFlashcards,
+    quiz,
   };
 }
 
@@ -65,24 +103,40 @@ export async function POST(req: Request) {
     }
 
     if (!getSarvamApiKey()) {
-      const heuristic = buildHeuristicConcepts(text);
+      const heuristic = buildHeuristicStudyPack(text, body.title);
       return NextResponse.json({
-        title: body.title?.trim() || "Custom Study Chapter",
-        concepts: heuristic.concepts,
-        commonMisconception: heuristic.commonMisconception,
-        telemetry: createTelemetry("Concept Extraction", "sarvam-105b", startedAt, 0, "demo"),
+        ...heuristic,
+        telemetry: createTelemetry("Study Pack Build", "sarvam-105b", startedAt, 0, "demo"),
       });
     }
 
-    const prompt = `Extract 3 to 4 atomic testable concepts and 1 common misconception from this study passage.
-Return ONLY valid JSON with this exact schema:
+    const prompt = `Turn this study passage into an engaging, bite-sized active-recall study pack.
+Return ONLY valid JSON matching this exact schema:
 {
   "title": "concise chapter title",
+  "tldr": "1 punchy sentence capturing the big picture",
   "concepts": [
-    { "title": "short concept name", "summary": "1-sentence core truth", "keyTerms": ["term1", "term2", "term3"] }
+    {
+      "title": "short concept name",
+      "summary": "1-sentence core truth",
+      "analogy": "1 simple everyday analogy anyone can picture",
+      "keyTerms": ["term1", "term2", "term3"]
+    }
   ],
-  "commonMisconception": "1-sentence common trap learners fall into"
+  "commonMisconception": "1-sentence common trap learners fall into",
+  "starterFlashcards": [
+    { "front": "crisp recall question", "back": "clear concise answer", "memoryHook": "short memorable hook" }
+  ],
+  "quiz": [
+    {
+      "question": "1 crisp multiple-choice question testing understanding",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "correctIndex": 0,
+      "explanation": "1-sentence explanation"
+    }
+  ]
 }
+Include 3 concepts, 3 starterFlashcards, and 2 quiz questions. Keep text concise.
 
 Passage:
 ${text.slice(0, 3500)}`;
@@ -90,11 +144,14 @@ ${text.slice(0, 3500)}`;
     const llm = await chatWithSarvam105B({
       model: "sarvam-105b",
       messages: [
-        { role: "system", content: "You are a precise curriculum designer. Output valid JSON only." },
+        {
+          role: "system",
+          content: "You are a brilliant Indian educator who makes dense textbooks crystal clear. Output valid JSON only.",
+        },
         { role: "user", content: prompt },
       ],
-      maxTokens: 450,
-      temperature: 0.2,
+      maxTokens: 700,
+      temperature: 0.25,
       reasoningEffort: "none",
     }).catch((err) => {
       if (isInsufficientCreditsError(err)) return null;
@@ -102,36 +159,58 @@ ${text.slice(0, 3500)}`;
     });
 
     if (!llm) {
-      const heuristic = buildHeuristicConcepts(text);
+      const heuristic = buildHeuristicStudyPack(text, body.title);
       return NextResponse.json({
-        title: body.title?.trim() || "Custom Study Chapter",
-        concepts: heuristic.concepts,
-        commonMisconception: heuristic.commonMisconception,
-        telemetry: createTelemetry("Concept Extraction (402 fallback)", "sarvam-105b", startedAt, 0, "demo"),
+        ...heuristic,
+        telemetry: createTelemetry("Study Pack (402 fallback)", "sarvam-105b", startedAt, 0, "demo"),
       });
     }
 
-    const parsed = safeParseJson<ConceptExtractionResponse>(llm.content);
-    const fallback = buildHeuristicConcepts(text);
+    const parsed = safeParseJson<StudyPackResponse>(llm.content);
+    const fallback = buildHeuristicStudyPack(text, body.title);
+
     const concepts: ConceptNode[] =
       parsed?.concepts && parsed.concepts.length > 0
         ? parsed.concepts.slice(0, 4).map((c, i) => ({
             id: `c${i + 1}`,
             title: c.title,
             summary: c.summary,
+            analogy: c.analogy,
             keyTerms: Array.isArray(c.keyTerms) ? c.keyTerms.slice(0, 5) : [],
           }))
         : fallback.concepts;
+
+    const starterFlashcards: GeneratedFlashcardDraft[] =
+      parsed?.starterFlashcards && parsed.starterFlashcards.length > 0
+        ? parsed.starterFlashcards.slice(0, 4)
+        : fallback.starterFlashcards;
+
+    const quiz: QuizQuestion[] =
+      parsed?.quiz && parsed.quiz.length > 0
+        ? parsed.quiz.slice(0, 3).map((q, i) => ({
+            id: `q${i + 1}`,
+            question: q.question,
+            options: Array.isArray(q.options) && q.options.length >= 2 ? q.options.slice(0, 4) : fallback.quiz[0].options,
+            correctIndex:
+              typeof q.correctIndex === "number" && q.correctIndex >= 0 && q.correctIndex < (q.options?.length ?? 4)
+                ? q.correctIndex
+                : 0,
+            explanation: q.explanation || "Review the concept card above for the full mechanism.",
+          }))
+        : fallback.quiz;
 
     const inTok = llm.inputTokens || estimateTokenCount(prompt);
     const outTok = llm.outputTokens || estimateTokenCount(llm.content);
     const costInr = (inTok * 10 + outTok * 25) / 1_000_000;
 
     return NextResponse.json({
-      title: body.title?.trim() || parsed?.title || "Custom Study Chapter",
+      title: body.title?.trim() || parsed?.title || fallback.title,
+      tldr: parsed?.tldr || fallback.tldr,
       concepts,
       commonMisconception: parsed?.commonMisconception || fallback.commonMisconception,
-      telemetry: createTelemetry("Concept Extraction", "sarvam-105b", startedAt, costInr, "live"),
+      starterFlashcards,
+      quiz,
+      telemetry: createTelemetry("Study Pack Build", "sarvam-105b", startedAt, costInr, "live"),
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Concept extraction failed";

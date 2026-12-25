@@ -26,6 +26,7 @@ import type {
 } from "@/lib/types";
 
 interface VoiceRecallPanelProps {
+  embedded?: boolean;
   chapter: Chapter;
   preferredLanguage: LanguageCode;
   onTelemetry: (entry: TelemetryEntry) => void;
@@ -53,6 +54,7 @@ const DIAGNOSIS_LABELS: Record<string, string> = {
 const IDLE_BARS = [18, 28, 20, 40, 26, 36, 22, 46, 30, 38, 24, 34, 20, 42, 26, 32, 22, 36, 24, 18];
 
 export function VoiceRecallPanel({
+  embedded = false,
   chapter,
   preferredLanguage,
   onTelemetry,
@@ -317,35 +319,58 @@ export function VoiceRecallPanel({
         : { badge: "bg-red-100 text-red-800 border-red-200", stroke: "#ef4444" };
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-3xl border border-[#e4dcd0] bg-white shadow-[0_10px_35px_-15px_rgba(23,20,18,0.08)]">
+    <section
+      className={
+        embedded
+          ? "flex flex-col"
+          : "flex flex-col overflow-hidden rounded-3xl border border-[#e4dcd0] bg-white shadow-[0_10px_35px_-15px_rgba(23,20,18,0.08)]"
+      }
+    >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efe8de] bg-gradient-to-r from-[#fffaf5] to-white px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#171412] text-white shadow-sm">
-            <Mic className="h-5 w-5 text-[#ff8b52]" />
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efe8de] bg-gradient-to-r from-[#fffaf5] to-white px-5 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#171412] text-white shadow-sm">
+              <Mic className="h-5 w-5 text-[#ff8b52]" />
+            </div>
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
+                Step 2 · Feynman Voice Studio
+              </span>
+              <h2 className="font-serif text-lg font-bold leading-snug text-[#171412]">
+                Speak & Get Calibrated Scoring
+              </h2>
+            </div>
           </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
-              Step 2 · Feynman Voice Studio
-            </span>
-            <h2 className="font-serif text-lg font-bold leading-snug text-[#171412]">
-              Speak & Get Calibrated Scoring
-            </h2>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={loadSampleRecall}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#e4dcd0] bg-[#faf7f2] px-3 py-1.5 text-xs font-semibold text-[#524a42] transition hover:border-[#e05a1f] hover:text-[#e05a1f]"
-        >
-          <Sparkles className="h-3.5 w-3.5 text-[#e05a1f]" />
-          Load Hinglish Demo
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={loadSampleRecall}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#e4dcd0] bg-[#faf7f2] px-3 py-1.5 text-xs font-semibold text-[#524a42] transition hover:border-[#e05a1f] hover:text-[#e05a1f]"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#e05a1f]" />
+            Load Hinglish Demo
+          </button>
+        </div>
+      )}
 
       {/* Studio Recorder Card */}
       <div className="p-5">
+        {embedded && (
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-xs font-semibold text-[#524a42]">
+              Speak what you understood in your own words (Hinglish / Teluglish / English)
+            </p>
+            <button
+              type="button"
+              onClick={loadSampleRecall}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#e4dcd0] bg-[#faf7f2] px-2.5 py-1 text-[11px] font-semibold text-[#524a42] hover:border-[#e05a1f] hover:text-[#e05a1f]"
+            >
+              <Sparkles className="h-3 w-3 text-[#e05a1f]" />
+              Hinglish Demo
+            </button>
+          </div>
+        )}
         <div className="rounded-2xl border border-[#efe8de] bg-gradient-to-br from-[#fcf9f4] to-[#fff4ec]/70 p-4">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
             <div className="flex items-center gap-4">

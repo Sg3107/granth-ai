@@ -37,13 +37,29 @@ export interface ConceptNode {
   id: string;
   title: string;
   summary: string;
+  analogy?: string;
   keyTerms: string[];
+}
+
+export interface QuizQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface GeneratedFlashcardDraft {
+  front: string;
+  back: string;
+  memoryHook: string;
 }
 
 export interface Chapter {
   id: string;
   title: string;
   subject: string;
+  tldr?: string;
   sourceType: "sample" | "paste" | "document-ai";
   sourceLanguage: LanguageCode;
   originalText: string;
@@ -52,6 +68,8 @@ export interface Chapter {
   translationStyle?: TranslationStyle;
   concepts: ConceptNode[];
   commonMisconception: string;
+  starterFlashcards?: GeneratedFlashcardDraft[];
+  quiz?: QuizQuestion[];
   createdAt: number;
 }
 
@@ -77,12 +95,6 @@ export interface PrismAssessment {
   accuracyScore: number;
   gapDiagnosis: GapDiagnosis;
   diagnosisConfidence: number;
-}
-
-export interface GeneratedFlashcardDraft {
-  front: string;
-  back: string;
-  memoryHook: string;
 }
 
 export interface Flashcard extends GeneratedFlashcardDraft {

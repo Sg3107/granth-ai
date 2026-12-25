@@ -48,7 +48,23 @@ export function loadChapters(): Chapter[] {
     const raw = window.localStorage.getItem(CHAPTERS_KEY);
     if (!raw) return SAMPLE_CHAPTERS;
     const parsed = JSON.parse(raw) as Chapter[];
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SAMPLE_CHAPTERS;
+    if (!Array.isArray(parsed) || parsed.length === 0) return SAMPLE_CHAPTERS;
+
+    // Enrich any previously cached sample chapters with latest study pack fields
+    return parsed.map((chap) => {
+      const freshSample = SAMPLE_CHAPTERS.find((s) => s.id === chap.id);
+      if (!freshSample) return chap;
+      return {
+        ...freshSample,
+        ...chap,
+        tldr: chap.tldr || freshSample.tldr,
+        concepts: chap.concepts.some((c) => c.analogy) ? chap.concepts : freshSample.concepts,
+        starterFlashcards: chap.starterFlashcards?.length
+          ? chap.starterFlashcards
+          : freshSample.starterFlashcards,
+        quiz: chap.quiz?.length ? chap.quiz : freshSample.quiz,
+      };
+    });
   } catch {
     return SAMPLE_CHAPTERS;
   }

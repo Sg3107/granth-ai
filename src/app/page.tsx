@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { BookMarked, Flame, Headphones, Layers, Sparkles } from "lucide-react";
-import { CommuteDeck } from "@/components/CommuteDeck";
+import { useCallback, useEffect, useState } from "react";
+import { BookMarked, Flame, Sparkles } from "lucide-react";
 import { ReaderPanel } from "@/components/ReaderPanel";
+import { StudyStudioPanel } from "@/components/StudyStudioPanel";
 import { TelemetryBar } from "@/components/TelemetryBar";
-import { VoiceRecallPanel } from "@/components/VoiceRecallPanel";
 import { SAMPLE_CHAPTERS } from "@/lib/samples";
 import { computeSm2FromPrism } from "@/lib/sm2";
 import {
@@ -17,7 +16,13 @@ import {
   saveFlashcards,
   type StreakState,
 } from "@/lib/storage";
-import type { Chapter, Flashcard, LanguageCode, TelemetryEntry } from "@/lib/types";
+import type {
+  Chapter,
+  Flashcard,
+  GeneratedFlashcardDraft,
+  LanguageCode,
+  TelemetryEntry,
+} from "@/lib/types";
 
 export default function HomePage() {
   const [chapters, setChapters] = useState<Chapter[]>(SAMPLE_CHAPTERS);
@@ -31,7 +36,6 @@ export default function HomePage() {
   });
   const [telemetry, setTelemetry] = useState<TelemetryEntry[]>([]);
   const [apiConfigured, setApiConfigured] = useState(false);
-  const [activeView, setActiveView] = useState<"studio" | "commute">("studio");
   const [blurForRecall, setBlurForRecall] = useState(false);
 
   useEffect(() => {
@@ -49,8 +53,6 @@ export default function HomePage() {
 
   const activeChapter =
     chapters.find((c) => c.id === activeChapterId) ?? chapters[0] ?? SAMPLE_CHAPTERS[0];
-
-  const dueCount = flashcards.filter((c) => c.nextReviewAt <= Date.now()).length;
 
   const handleTelemetry = (entry: TelemetryEntry) => {
     setTelemetry((prev) => [...prev.slice(-29), entry]);
@@ -80,6 +82,24 @@ export default function HomePage() {
       saveFlashcards(next);
       return next;
     });
+  };
+
+  const handleAddStarterCards = (chap: Chapter, drafts: GeneratedFlashcardDraft[]) => {
+    const scheduled: Flashcard[] = drafts.map((d, idx) => ({
+      id: `fc-${chap.id}-${Date.now()}-${idx}`,
+      chapterId: chap.id,
+      chapterTitle: chap.title,
+      language: targetLanguage,
+      front: d.front,
+      back: d.back,
+      memoryHook: d.memoryHook,
+      easeFactor: 2.5,
+      intervalDays: 1,
+      repetitions: 0,
+      nextReviewAt: Date.now() - 1000,
+      lastMasteryProb: 0.7,
+    }));
+    handleSaveFlashcards(scheduled);
   };
 
   const handleReviewCard = (cardId: string, remembered: boolean) => {
@@ -124,6 +144,9 @@ export default function HomePage() {
     setStreak(bumpStreak());
   };
 
+  const enableBlur = useCallback(() => setBlurForRecall(true), []);
+  const disableBlur = useCallback(() => setBlurForRecall(false), []);
+
   return (
     <div className="flex min-h-screen flex-col">
       {/* Glassmorphic Studio Header */}
@@ -144,51 +167,19 @@ export default function HomePage() {
                 </span>
               </div>
               <p className="text-[11px] font-medium text-[#6e6459]">
-                Voice & Active Recall Companion · 6-Product Sarvam AI Stack
+                Read in any Indian language · Flip Cards · Quiz · Voice Feynman Test
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Streak & XP Pill */}
             <div className="inline-flex items-center gap-1.5 rounded-full border border-[#e4dcd0] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2d2824] shadow-xs">
               <Flame className="h-3.5 w-3.5 text-[#e05a1f]" />
               <span>{streak.days}d streak</span>
               <span className="text-[#bfb5a8]">·</span>
               <span className="font-mono text-[#e05a1f]">{streak.totalRecalls} recalls</span>
-            </div>
-
-            {/* Studio / Commute Mode Switch */}
-            <div className="flex rounded-full border border-[#dfd7cb] bg-white p-1 shadow-xs">
-              <button
-                type="button"
-                onClick={() => setActiveView("studio")}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold transition ${
-                  activeView === "studio"
-                    ? "bg-[#171412] text-white shadow-xs"
-                    : "text-[#5c534a] hover:text-[#171412]"
-                }`}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                Read & Recall
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveView("commute")}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold transition ${
-                  activeView === "commute"
-                    ? "bg-[#171412] text-white shadow-xs"
-                    : "text-[#5c534a] hover:text-[#171412]"
-                }`}
-              >
-                <Headphones className="h-3.5 w-3.5" />
-                Commute Deck
-                {dueCount > 0 && (
-                  <span className="rounded-full bg-[#e05a1f] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
-                    {dueCount}
-                  </span>
-                )}
-              </button>
+              <span className="text-[#bfb5a8]">·</span>
+              <span>{flashcards.length} deck cards</span>
             </div>
           </div>
         </div>
@@ -208,7 +199,6 @@ export default function HomePage() {
                   onClick={() => {
                     setActiveChapterId(c.id);
                     setBlurForRecall(false);
-                    setActiveView("studio");
                   }}
                   className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold transition ${
                     isSelected
@@ -216,7 +206,7 @@ export default function HomePage() {
                       : "bg-white text-[#524a42] ring-1 ring-[#e4dcd0] hover:ring-[#e05a1f]"
                   }`}
                 >
-                  <span className="max-w-[210px] truncate">{c.title}</span>
+                  <span className="max-w-[220px] truncate">{c.title}</span>
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                       isSelected
@@ -233,42 +223,37 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Main Content */}
+      {/* Main Split Workspace: Left Guided Reader | Right 4-Tab Interactive Study Studio */}
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6">
-        {activeView === "studio" ? (
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-6">
-              <ReaderPanel
-                chapter={activeChapter}
-                targetLanguage={targetLanguage}
-                onChangeTargetLanguage={setTargetLanguage}
-                onUpdateChapter={handleUpdateChapter}
-                onAddChapter={handleAddChapter}
-                onTelemetry={handleTelemetry}
-                blurForRecall={blurForRecall}
-                onToggleBlur={() => setBlurForRecall((b) => !b)}
-              />
-            </div>
-            <div className="lg:col-span-6">
-              <VoiceRecallPanel
-                chapter={activeChapter}
-                preferredLanguage={targetLanguage}
-                onTelemetry={handleTelemetry}
-                onSaveFlashcards={handleSaveFlashcards}
-                onRecallCompleted={handleRecallCompleted}
-                onEnableBlur={() => setBlurForRecall(true)}
-              />
-            </div>
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <ReaderPanel
+              chapter={activeChapter}
+              targetLanguage={targetLanguage}
+              onChangeTargetLanguage={setTargetLanguage}
+              onUpdateChapter={handleUpdateChapter}
+              onAddChapter={handleAddChapter}
+              onTelemetry={handleTelemetry}
+              blurForRecall={blurForRecall}
+              onToggleBlur={() => setBlurForRecall((b) => !b)}
+              onAddStarterCards={handleAddStarterCards}
+            />
           </div>
-        ) : (
-          <CommuteDeck
-            cards={flashcards}
-            preferredLanguage={targetLanguage}
-            onReviewCard={handleReviewCard}
-            onDeleteCard={handleDeleteCard}
-            onTelemetry={handleTelemetry}
-          />
-        )}
+          <div className="lg:col-span-6">
+            <StudyStudioPanel
+              chapter={activeChapter}
+              preferredLanguage={targetLanguage}
+              allFlashcards={flashcards}
+              onTelemetry={handleTelemetry}
+              onSaveFlashcards={handleSaveFlashcards}
+              onReviewCard={handleReviewCard}
+              onDeleteCard={handleDeleteCard}
+              onRecallCompleted={handleRecallCompleted}
+              onEnableBlur={enableBlur}
+              onDisableBlur={disableBlur}
+            />
+          </div>
+        </div>
       </main>
 
       <TelemetryBar entries={telemetry} apiConfigured={apiConfigured} />
