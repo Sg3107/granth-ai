@@ -83,9 +83,9 @@ function buildDemoAssessment(
     missedPoints:
       weakConcepts.length > 0
         ? weakConcepts.map((c) => {
-            const match = concepts.find((item) => item.id === c.conceptId);
-            return `${c.title}: ${match?.summary ?? "Expand on the underlying mechanism."}`;
-          })
+          const match = concepts.find((item) => item.id === c.conceptId);
+          return `${c.title}: ${match?.summary ?? "Expand on the underlying mechanism."}`;
+        })
         : [`Watch out for the common trap: ${commonMisconception}`],
     socraticProbe: weakSource
       ? `Quick rescue check: How does "${weakSource.title}" connect to the rest of ${chapterTitle}, and what happens if that step is missing?`

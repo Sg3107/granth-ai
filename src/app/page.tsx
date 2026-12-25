@@ -9,12 +9,14 @@ import { TelemetryBar } from "@/components/TelemetryBar";
 import { SAMPLE_CHAPTERS } from "@/lib/samples";
 import { computeSm2FromPrism } from "@/lib/sm2";
 import {
+  loadBooksFromIdb,
+  loadCardsFromIdb,
+  saveBooksToIdb,
+  saveCardsToIdb,
+} from "@/lib/idb";
+import {
   bumpStreak,
-  loadChapters,
-  loadFlashcards,
   loadStreak,
-  saveChapters,
-  saveFlashcards,
   type StreakState,
 } from "@/lib/storage";
 import type {
@@ -41,10 +43,13 @@ export default function HomePage() {
   const [blurForRecall, setBlurForRecall] = useState(false);
 
   useEffect(() => {
-    const storedChapters = loadChapters();
-    setChapters(storedChapters);
-    setActiveChapterId(storedChapters[0]?.id ?? SAMPLE_CHAPTERS[0].id);
-    setFlashcards(loadFlashcards());
+    void loadBooksFromIdb().then((storedBooks) => {
+      setChapters(storedBooks);
+      setActiveChapterId(storedBooks[0]?.id ?? SAMPLE_CHAPTERS[0].id);
+    });
+    void loadCardsFromIdb().then((storedCards) => {
+      setFlashcards(storedCards);
+    });
     setStreak(loadStreak());
 
     fetch("/api/status")
@@ -63,7 +68,7 @@ export default function HomePage() {
   const handleUpdateChapter = (updated: Chapter) => {
     setChapters((prev) => {
       const next = prev.map((c) => (c.id === updated.id ? updated : c));
-      saveChapters(next);
+      void saveBooksToIdb(next);
       return next;
     });
   };
@@ -71,7 +76,7 @@ export default function HomePage() {
   const handleAddChapter = (created: Chapter) => {
     setChapters((prev) => {
       const next = [created, ...prev];
-      saveChapters(next);
+      void saveBooksToIdb(next);
       return next;
     });
     setActiveChapterId(created.id);
@@ -82,7 +87,7 @@ export default function HomePage() {
     setChapters((prev) => {
       const next = prev.filter((c) => c.id !== bookId);
       const safeNext = next.length > 0 ? next : SAMPLE_CHAPTERS;
-      saveChapters(safeNext);
+      void saveBooksToIdb(safeNext);
       if (activeChapterId === bookId) {
         setActiveChapterId(safeNext[0].id);
       }
@@ -93,7 +98,7 @@ export default function HomePage() {
   const handleSaveFlashcards = (newCards: Flashcard[]) => {
     setFlashcards((prev) => {
       const next = [...newCards, ...prev].slice(0, 80);
-      saveFlashcards(next);
+      void saveCardsToIdb(next);
       return next;
     });
   };
@@ -141,7 +146,7 @@ export default function HomePage() {
           lastMasteryProb: remembered ? 0.9 : 0.35,
         };
       });
-      saveFlashcards(next);
+      void saveCardsToIdb(next);
       return next;
     });
   };
@@ -149,7 +154,7 @@ export default function HomePage() {
   const handleDeleteCard = (cardId: string) => {
     setFlashcards((prev) => {
       const next = prev.filter((c) => c.id !== cardId);
-      saveFlashcards(next);
+      void saveCardsToIdb(next);
       return next;
     });
   };

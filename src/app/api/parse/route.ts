@@ -11,7 +11,6 @@ import {
 import type { LanguageCode } from "@/lib/types";
 
 const MAX_DOC_AI_PAGES = 3;
-const MAX_LOCAL_PDF_PAGES = 15;
 
 export async function POST(req: Request) {
   const startedAt = performance.now();
@@ -19,8 +18,9 @@ export async function POST(req: Request) {
     const formData = await req.formData();
     const file = formData.get("file");
     const language = (formData.get("language") as LanguageCode) || "en-IN";
-    const startPageRaw = Number(formData.get("startPage") ?? 1);
-    const endPageRaw = Number(formData.get("endPage") ?? 2);
+    const startPageRaw = formData.get("startPage");
+    const endPageRaw = formData.get("endPage");
+    const fullBook = formData.get("fullBook") === "true";
     const ocrMode = (formData.get("ocrMode") as string) || "auto"; // "auto" | "force-ocr"
 
     if (!(file instanceof Blob)) {
@@ -36,6 +36,7 @@ export async function POST(req: Request) {
       return NextResponse.json({
         status: "completed",
         markdown: text,
+        pages: [text],
         pageCount: 1,
         totalPagesInFile: 1,
         telemetry: createTelemetry("Local Text Import", "local-text", startedAt, 0, "live"),
@@ -44,25 +45,29 @@ export async function POST(req: Request) {
 
     const isPdf = lower.endsWith(".pdf") || file.type === "application/pdf";
 
-    // Handle PDFs safely: inspect page count, extract digital text locally for ₹0,
-    // and slice to <= 5 pages before ever calling Sarvam Document AI.
     if (isPdf) {
       const arrayBuf = await file.arrayBuffer();
       const rawBytes = new Uint8Array(arrayBuf);
       const pdfDoc = await PDFDocument.load(rawBytes, { ignoreEncryption: true });
       const totalPagesInFile = pdfDoc.getPageCount();
 
-      const safeStart = Math.max(1, Math.min(totalPagesInFile, Number.isFinite(startPageRaw) ? startPageRaw : 1));
-      const requestedEnd = Math.max(
-        safeStart,
-        Math.min(totalPagesInFile, Number.isFinite(endPageRaw) ? endPageRaw : safeStart + MAX_DOC_AI_PAGES - 1)
-      );
+      const safeStart = fullBook
+        ? 1
+        : Math.max(1, Math.min(totalPagesInFile, Number(startPageRaw ?? 1) || 1));
+      const requestedEnd = fullBook
+        ? totalPagesInFile
+        : Math.max(
+            safeStart,
+            Math.min(
+              totalPagesInFile,
+              Number(endPageRaw ?? totalPagesInFile) || totalPagesInFile
+            )
+          );
 
-      // 1. Try free local text extraction first (unless user explicitly forces OCR)
+      // 1. Free local digital PDF extraction across ALL requested pages (₹0.00!)
       if (ocrMode !== "force-ocr") {
-        const localEnd = Math.min(requestedEnd, safeStart + MAX_LOCAL_PDF_PAGES - 1);
         const localPages: number[] = [];
-        for (let p = safeStart; p <= localEnd; p++) localPages.push(p);
+        for (let p = safeStart; p <= requestedEnd; p++) localPages.push(p);
 
         try {
           const localResult = await extractText(new Uint8Array(rawBytes), {
@@ -70,19 +75,27 @@ export async function POST(req: Request) {
             mergePages: false,
           });
           const rawPages = Array.isArray(localResult.text)
-            ? localResult.text.map((p) => p.trim()).filter(Boolean)
+            ? localResult.text.map((p, i) => {
+                const trimmed = p.trim();
+                return trimmed || `[Page ${safeStart + i} contains no selectable text]`;
+              })
             : [];
+          const nonEmptyCount = Array.isArray(localResult.text)
+            ? localResult.text.filter((p) => p.trim().length > 15).length
+            : 0;
           const extracted = rawPages.join("\n\n");
-          if (extracted.length >= 80) {
+
+          // If at least some real text was extracted locally, return ALL pages for ₹0
+          if (nonEmptyCount > 0 && extracted.length >= 40) {
             return NextResponse.json({
               status: "completed",
               markdown: extracted,
               pages: rawPages,
-              pageCount: localPages.length,
+              pageCount: rawPages.length,
               totalPagesInFile,
-              pagesParsedRange: `${safeStart}-${localEnd}`,
+              pagesParsedRange: `${safeStart}-${requestedEnd}`,
               telemetry: createTelemetry(
-                `Local PDF (${safeStart}-${localEnd}/${totalPagesInFile}p)`,
+                `Full Local PDF (${safeStart}-${requestedEnd}/${totalPagesInFile}p)`,
                 "local-pdf-₹0",
                 startedAt,
                 0,
@@ -91,33 +104,35 @@ export async function POST(req: Request) {
             });
           }
         } catch {
-          // Fall through to Document AI / demo fallback if PDF is purely scanned images
+          // Fall through to scanned-PDF Document AI handling
         }
       }
 
-      // 2. Scanned PDF or forced OCR: enforce strict MAX_DOC_AI_PAGES cap (<= 5 pages)
+      // 2. Scanned/image-only PDF or forced OCR: enforce strict MAX_DOC_AI_PAGES cap (<= 3 pages)
       const ocrSpan = requestedEnd - safeStart + 1;
       if (ocrSpan > MAX_DOC_AI_PAGES) {
         return NextResponse.json(
           {
-            error: `Cost Guardrail: This PDF has ${totalPagesInFile} pages and Document AI OCR bills per page (~₹0.50/page). Please select a page range of at most ${MAX_DOC_AI_PAGES} pages (e.g. ${safeStart}–${safeStart + MAX_DOC_AI_PAGES - 1}).`,
+            error: `Scanned PDF Guardrail: This ${totalPagesInFile}-page PDF appears to be scanned images (no selectable text), and Document AI OCR bills ~₹0.49/page. Select a range of at most ${MAX_DOC_AI_PAGES} pages (e.g. 1–${Math.min(MAX_DOC_AI_PAGES, totalPagesInFile)}) to OCR those pages safely.`,
           },
           { status: 400 }
         );
       }
 
-      // Demo fallback if no API key configured
       if (!getSarvamApiKey()) {
         return NextResponse.json({
           status: "completed",
           markdown: `## Scanned PDF Demo Preview (${fileName}, pages ${safeStart}–${requestedEnd} of ${totalPagesInFile})\n\nNo selectable digital text was found on those pages. Add a SARVAM_API_KEY with credits in .env.local to OCR up to ${MAX_DOC_AI_PAGES} scanned pages per upload with Sarvam Document AI.`,
+          pages: [
+            `Scanned PDF Demo Preview (${fileName}, pages ${safeStart}–${requestedEnd} of ${totalPagesInFile}).`,
+          ],
           pageCount: ocrSpan,
           totalPagesInFile,
           telemetry: createTelemetry("Document AI Demo", "sarvam-vision", startedAt, 0, "demo"),
         });
       }
 
-      // Slice ONLY the <= 5 selected pages into a tiny PDF so we never bill for the whole book
+      // Slice ONLY the <= 3 selected pages into a tiny PDF
       const slicedDoc = await PDFDocument.create();
       const zeroBasedIndices: number[] = [];
       for (let p = safeStart; p <= requestedEnd; p++) zeroBasedIndices.push(p - 1);
@@ -150,7 +165,7 @@ export async function POST(req: Request) {
           return NextResponse.json(
             {
               error:
-                "Sarvam Document AI credits are exhausted (402 Insufficient credit balance). Digital PDFs extract automatically for ₹0; for scanned PDFs/images, top up Sarvam credits or paste your chapter text directly.",
+                "Sarvam Document AI credits are exhausted (402). Digital PDFs extract all pages for ₹0; for scanned images, top up Sarvam credits or paste text.",
             },
             { status: 402 }
           );
@@ -159,11 +174,11 @@ export async function POST(req: Request) {
       }
     }
 
-    // Image upload (PNG / JPG / WEBP handwritten notes) — 1 page on Document AI
+    // Image upload (1 page on Document AI)
     if (!getSarvamApiKey()) {
       return NextResponse.json({
         status: "completed",
-        markdown: `## Extracted via Document AI Demo Mode (${fileName})\n\nAdd your SARVAM_API_KEY in .env.local to parse handwritten notes and textbook photos with Sarvam Vision (/doc-ai/v1/job/parse).`,
+        markdown: `## Extracted via Document AI Demo Mode (${fileName})\n\nAdd your SARVAM_API_KEY in .env.local to parse handwritten notes and textbook photos with Sarvam Vision.`,
         pageCount: 1,
         totalPagesInFile: 1,
         telemetry: createTelemetry("Document AI Parse", "sarvam-vision", startedAt, 0, "demo"),
@@ -183,7 +198,7 @@ export async function POST(req: Request) {
         return NextResponse.json(
           {
             error:
-              "Sarvam Document AI credits are exhausted (402 Insufficient credit balance). Top up credits at dashboard.sarvam.ai or paste chapter text below.",
+              "Sarvam Document AI credits are exhausted (402). Top up credits at dashboard.sarvam.ai or paste chapter text.",
           },
           { status: 402 }
         );

@@ -116,10 +116,14 @@ export function BookReaderView({
 
   const totalSpreads = Math.max(1, Math.ceil(bookPages.length / 2));
   const [spreadIndex, setSpreadIndex] = useState(0);
+  const [jumpInput, setJumpInput] = useState("1");
+  const [bookSearch, setBookSearch] = useState("");
+  const [showBookSearch, setShowBookSearch] = useState(false);
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
   const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
   const [speakingPage, setSpeakingPage] = useState<"left" | "right" | null>(null);
   const [translatingSpread, setTranslatingSpread] = useState(false);
+  const [analyzingSpread, setAnalyzingSpread] = useState(false);
   const [translatedPagesCache, setTranslatedPagesCache] = useState<Record<string, string>>({});
 
   // Importer state
@@ -129,8 +133,9 @@ export function BookReaderView({
   const [importTheme, setImportTheme] = useState<NonNullable<Chapter["coverTheme"]>>("saffron");
   const [importText, setImportText] = useState("");
   const [importPages, setImportPages] = useState<string[] | null>(null);
+  const [loadFullPdf, setLoadFullPdf] = useState(true);
   const [startPage, setStartPage] = useState(1);
-  const [endPage, setEndPage] = useState(10);
+  const [endPage, setEndPage] = useState(3);
   const [ocrMode, setOcrMode] = useState<"auto" | "force-ocr">("auto");
   const [importing, setImporting] = useState(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
@@ -142,6 +147,10 @@ export function BookReaderView({
   const leftPageNum = safeSpread * 2;
   const rightPageNum = safeSpread * 2 + 1;
 
+  useEffect(() => {
+    setJumpInput(String(leftPageNum + 1));
+  }, [leftPageNum]);
+
   const leftRawText = bookPages[leftPageNum] ?? "";
   const rightRawText = bookPages[rightPageNum] ?? "";
 
@@ -149,6 +158,36 @@ export function BookReaderView({
   const rightCacheKey = `${activeBook?.id}:${targetLanguage}:${rightPageNum}`;
   const leftText = translatedPagesCache[leftCacheKey] ?? leftRawText;
   const rightText = translatedPagesCache[rightCacheKey] ?? rightRawText;
+
+  const searchMatches = useMemo(() => {
+    const q = bookSearch.trim().toLowerCase();
+    if (!q || q.length < 2) return [];
+    const hits: { pageNum: number; snippet: string }[] = [];
+    for (let i = 0; i < bookPages.length; i++) {
+      const idx = bookPages[i].toLowerCase().indexOf(q);
+      if (idx !== -1) {
+        const start = Math.max(0, idx - 30);
+        const end = Math.min(bookPages[i].length, idx + 70);
+        hits.push({ pageNum: i + 1, snippet: bookPages[i].slice(start, end) });
+        if (hits.length >= 12) break;
+      }
+    }
+    return hits;
+  }, [bookSearch, bookPages]);
+
+  const goToPage = useCallback(
+    (targetPageOneIndexed: number) => {
+      const clamped = Math.max(1, Math.min(bookPages.length, targetPageOneIndexed));
+      const targetSpread = Math.floor((clamped - 1) / 2);
+      stopAllAudio();
+      setSpeakingPage(null);
+      setSpreadIndex(targetSpread);
+      if (activeBook) {
+        onUpdateBook({ ...activeBook, lastReadSpread: targetSpread });
+      }
+    },
+    [bookPages.length, activeBook, onUpdateBook]
+  );
 
   const triggerPageTurn = useCallback(
     (dir: "next" | "prev") => {
@@ -173,10 +212,10 @@ export function BookReaderView({
     [flipDirection, safeSpread, totalSpreads, activeBook, onUpdateBook]
   );
 
-  // Keyboard arrow page flipping while reading
   useEffect(() => {
     if (mode !== "reading") return;
     const onKey = (e: KeyboardEvent) => {
+      if (document.activeElement?.tagName === "INPUT") return;
       if (e.key === "ArrowRight") triggerPageTurn("next");
       if (e.key === "ArrowLeft") triggerPageTurn("prev");
     };
@@ -193,6 +232,8 @@ export function BookReaderView({
   const openBook = (book: Chapter) => {
     onSelectBook(book.id);
     setSpreadIndex(book.lastReadSpread ?? 0);
+    setShowBookSearch(false);
+    setBookSearch("");
     setMode("reading");
   };
 
@@ -264,14 +305,91 @@ export function BookReaderView({
     }
   };
 
+  /**
+   * Sends ONLY the currently open 2-page spread to Sarvam 105B to generate
+   * TL;DR, Concepts, Flashcards & Quiz for what the user just read, then opens Studio.
+   */
+  const handleStudyCurrentSpread = async () => {
+    if (!activeBook) return;
+    stopAllAudio();
+
+    const spreadText = [leftRawText, rightRawText].filter(Boolean).join("\n\n").trim();
+    if (spreadText.length < 30) {
+      onOpenStudyStudio(activeBook.id);
+      return;
+    }
+
+    // If it's a sample book that already has rich concepts/cards and user is on spread 0, open directly at ₹0
+    if (
+      activeBook.id.startsWith("sample-") &&
+      activeBook.starterFlashcards?.length &&
+      safeSpread === 0
+    ) {
+      onOpenStudyStudio(activeBook.id);
+      return;
+    }
+
+    setAnalyzingSpread(true);
+    try {
+      const pageLabel = rightRawText
+        ? `Pages ${leftPageNum + 1}–${rightPageNum + 1}`
+        : `Page ${leftPageNum + 1}`;
+      const res = await fetch("/api/concepts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `${activeBook.title} (${pageLabel})`,
+          text: spreadText,
+        }),
+      });
+      const pack = (await res.json()) as {
+        tldr?: string;
+        concepts?: Chapter["concepts"];
+        commonMisconception?: string;
+        starterFlashcards?: GeneratedFlashcardDraft[];
+        quiz?: QuizQuestion[];
+        telemetry?: TelemetryEntry;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(pack.error || "Failed to analyze spread");
+      if (pack.telemetry) onTelemetry(pack.telemetry);
+
+      const updatedBook: Chapter = {
+        ...activeBook,
+        originalText: spreadText,
+        tldr: pack.tldr || activeBook.tldr,
+        concepts: pack.concepts?.length ? pack.concepts : activeBook.concepts,
+        commonMisconception: pack.commonMisconception || activeBook.commonMisconception,
+        starterFlashcards: pack.starterFlashcards?.length
+          ? pack.starterFlashcards
+          : activeBook.starterFlashcards,
+        quiz: pack.quiz?.length ? pack.quiz : activeBook.quiz,
+      };
+      onUpdateBook(updatedBook);
+      if (updatedBook.starterFlashcards?.length) {
+        onAddStarterCards(updatedBook, updatedBook.starterFlashcards);
+      }
+      onOpenStudyStudio(updatedBook.id);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not analyze spread");
+    } finally {
+      setAnalyzingSpread(false);
+    }
+  };
+
   const handleImportFile = async (file: File) => {
     setImportError(null);
     setImporting(true);
-    setImportStatus(`Reading ${file.name} (pages ${startPage}–${endPage})...`);
+    setImportStatus(
+      loadFullPdf && ocrMode === "auto"
+        ? `Loading ALL pages of ${file.name} locally (₹0)...`
+        : `Reading ${file.name} (pages ${startPage}–${endPage})...`
+    );
     try {
       const form = new FormData();
       form.append("file", file);
       form.append("language", "en-IN");
+      form.append("fullBook", String(loadFullPdf && ocrMode === "auto"));
       form.append("startPage", String(startPage));
       form.append("endPage", String(endPage));
       form.append("ocrMode", ocrMode);
@@ -291,7 +409,7 @@ export function BookReaderView({
       if (data.telemetry) onTelemetry(data.telemetry);
 
       let finalMarkdown = data.markdown ?? "";
-      let extractedPages = data.pages ?? null;
+      const extractedPages = data.pages ?? null;
 
       if (data.jobId && data.status !== "completed") {
         let done = false;
@@ -310,17 +428,18 @@ export function BookReaderView({
         if (!done) throw new Error("Document AI timed out");
       }
 
-      setImportText(finalMarkdown);
-      setImportPages(
+      const pagesList =
         extractedPages && extractedPages.length > 0
           ? extractedPages
-          : paginateTextIntoBookPages(finalMarkdown)
-      );
+          : paginateTextIntoBookPages(finalMarkdown);
+
+      setImportText(finalMarkdown);
+      setImportPages(pagesList);
       if (!importTitle) setImportTitle(file.name.replace(/\.[^.]+$/, ""));
       setImportStatus(
-        `Loaded ${extractedPages?.length ?? 1} pages${
-          data.totalPagesInFile ? ` (from ${data.totalPagesInFile}-page PDF)` : ""
-        }! Click "Add Book to Shelf".`
+        `Ready! Loaded all ${pagesList.length} pages${
+          data.totalPagesInFile ? ` of ${data.totalPagesInFile}` : ""
+        } (${data.telemetry?.estimatedCostInr === 0 ? "₹0 local" : "OCR"}). Click "Add Book & Read Now".`
       );
     } catch (err) {
       setImportError(err instanceof Error ? err.message : "Failed to import book");
@@ -330,79 +449,47 @@ export function BookReaderView({
     }
   };
 
-  const handleCreateBook = async () => {
-    if (!importText.trim() || importText.trim().length < 30) {
-      setImportError("Upload a PDF/notes or paste at least 30 characters first.");
+  /**
+   * Saves the full book immediately to IndexedDB and opens the 3D Reader (₹0 AI spend!).
+   * AI concepts/cards/quiz are generated only later when the user clicks "Study This Spread".
+   */
+  const handleCreateBookZeroCost = () => {
+    if (!importText.trim() || importText.trim().length < 20) {
+      setImportError("Upload a PDF/notes or paste at least 20 characters first.");
       return;
     }
-    setImporting(true);
-    setImportError(null);
-    setImportStatus("Building Book Cover, TL;DR, Concepts & Starter Cards...");
-    try {
-      const res = await fetch("/api/concepts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: importTitle.trim() || undefined,
-          text: importText.trim(),
-        }),
-      });
-      const pack = (await res.json()) as {
-        title?: string;
-        tldr?: string;
-        concepts?: Chapter["concepts"];
-        commonMisconception?: string;
-        starterFlashcards?: GeneratedFlashcardDraft[];
-        quiz?: QuizQuestion[];
-        telemetry?: TelemetryEntry;
-        error?: string;
-      };
-      if (!res.ok) throw new Error(pack.error || "Failed to analyze book");
-      if (pack.telemetry) onTelemetry(pack.telemetry);
+    const finalPages =
+      importPages && importPages.length > 0
+        ? importPages
+        : paginateTextIntoBookPages(importText.trim());
 
-      const finalPages =
-        importPages && importPages.length > 0
-          ? importPages
-          : paginateTextIntoBookPages(importText.trim());
+    const newBook: Chapter = {
+      id: `book-${Date.now()}`,
+      title: importTitle.trim() || "Imported Book",
+      author: importAuthor.trim() || `${finalPages.length} Pages · Personal Library`,
+      subject: importSubject.trim() || "Full Book",
+      coverTheme: importTheme,
+      tldr: `Full ${finalPages.length}-page book loaded. Read any spread and click "Study This Spread (AI)" to generate cards, quiz, and voice recall.`,
+      sourceType: "paste",
+      sourceLanguage: "en-IN",
+      originalText: finalPages.slice(0, 2).join("\n\n"),
+      pages: finalPages,
+      lastReadSpread: 0,
+      concepts: [],
+      commonMisconception: "Read a spread and click 'Study This Spread (AI)' to analyze traps.",
+      createdAt: Date.now(),
+    };
 
-      const newBook: Chapter = {
-        id: `book-${Date.now()}`,
-        title: importTitle.trim() || pack.title || "Imported Book",
-        author: importAuthor.trim() || "Personal Library",
-        subject: importSubject.trim() || "Study Book",
-        coverTheme: importTheme,
-        tldr: pack.tldr,
-        sourceType: "paste",
-        sourceLanguage: "en-IN",
-        originalText: importText.trim(),
-        pages: finalPages,
-        lastReadSpread: 0,
-        concepts: pack.concepts ?? [],
-        commonMisconception:
-          pack.commonMisconception || "Confusing terminology with the core mechanism.",
-        starterFlashcards: pack.starterFlashcards,
-        quiz: pack.quiz,
-        createdAt: Date.now(),
-      };
-
-      onAddBook(newBook);
-      if (newBook.starterFlashcards?.length) {
-        onAddStarterCards(newBook, newBook.starterFlashcards);
-      }
-      setShowImporter(false);
-      setImportTitle("");
-      setImportAuthor("");
-      setImportSubject("");
-      setImportText("");
-      setImportPages(null);
-      setImportStatus(null);
-      setSpreadIndex(0);
-      setMode("reading");
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : "Failed to save book");
-    } finally {
-      setImporting(false);
-    }
+    onAddBook(newBook);
+    setShowImporter(false);
+    setImportTitle("");
+    setImportAuthor("");
+    setImportSubject("");
+    setImportText("");
+    setImportPages(null);
+    setImportStatus(null);
+    setSpreadIndex(0);
+    setMode("reading");
   };
 
   const filteredBooks = books.filter((b) => {
@@ -436,7 +523,7 @@ export function BookReaderView({
                 Your GranthAI Bookshelf
               </h2>
               <p className="text-xs text-[#665e56]">
-                Browse your books, import digital PDFs (₹0), or open any volume into the 3D page-turn reader.
+                Load full PDFs (all pages, ₹0) to read from cover to cover, then tap AI whenever you want cards, quiz, or voice recall.
               </p>
             </div>
           </div>
@@ -459,7 +546,7 @@ export function BookReaderView({
               className="inline-flex items-center gap-1.5 rounded-full bg-[#171412] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-[#2d2723]"
             >
               {showImporter ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-              {showImporter ? "Close Importer" : "Import Book / PDF"}
+              {showImporter ? "Close Importer" : "Import Full PDF / Book"}
             </button>
           </div>
         </div>
@@ -486,39 +573,58 @@ export function BookReaderView({
                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fff0e8] text-[#e05a1f]">
                   <FileUp className="h-6 w-6" />
                 </div>
-                <p className="text-sm font-bold text-[#171412]">Upload PDF Book or Notes</p>
+                <p className="text-sm font-bold text-[#171412]">Drop Your Full PDF Book Here</p>
                 <p className="mt-1 text-xs text-[#665e56]">
-                  Digital PDFs extract up to 15 pages locally for <strong className="text-emerald-700">₹0</strong>.
+                  Extracts <strong>every page</strong> locally at <strong className="text-emerald-700">₹0.00</strong> and saves to your browser library.
                 </p>
 
                 <div
                   onClick={(e) => e.stopPropagation()}
-                  className="mt-4 flex flex-wrap items-center justify-center gap-2 rounded-xl bg-white px-3 py-2 text-xs ring-1 ring-[#e4dcd0]"
+                  className="mt-4 w-full space-y-2 rounded-xl bg-white p-3 text-left text-xs ring-1 ring-[#e4dcd0]"
                 >
-                  <span className="font-semibold text-[#524a42]">Pages:</span>
-                  <input
-                    type="number"
-                    min={1}
-                    value={startPage}
-                    onChange={(e) => setStartPage(Math.max(1, Number(e.target.value) || 1))}
-                    className="w-12 rounded border border-[#dfd7cb] px-1.5 py-0.5 text-center font-mono"
-                  />
-                  <span>–</span>
-                  <input
-                    type="number"
-                    min={startPage}
-                    value={endPage}
-                    onChange={(e) => setEndPage(Math.max(startPage, Number(e.target.value) || startPage))}
-                    className="w-12 rounded border border-[#dfd7cb] px-1.5 py-0.5 text-center font-mono"
-                  />
-                  <select
-                    value={ocrMode}
-                    onChange={(e) => setOcrMode(e.target.value as "auto" | "force-ocr")}
-                    className="rounded border border-[#dfd7cb] bg-[#faf7f2] px-2 py-0.5 text-[11px]"
-                  >
-                    <option value="auto">Smart ₹0 Local</option>
-                    <option value="force-ocr">OCR (max 3p)</option>
-                  </select>
+                  <label className="flex cursor-pointer items-center gap-2 font-semibold text-[#171412]">
+                    <input
+                      type="checkbox"
+                      checked={loadFullPdf && ocrMode === "auto"}
+                      onChange={(e) => {
+                        setLoadFullPdf(e.target.checked);
+                        if (e.target.checked) setOcrMode("auto");
+                      }}
+                      className="accent-[#e05a1f]"
+                    />
+                    Load Full PDF (All Pages · ₹0 Local)
+                  </label>
+
+                  {(!loadFullPdf || ocrMode === "force-ocr") && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <span className="font-semibold text-[#524a42]">Pages:</span>
+                      <input
+                        type="number"
+                        min={1}
+                        value={startPage}
+                        onChange={(e) => setStartPage(Math.max(1, Number(e.target.value) || 1))}
+                        className="w-12 rounded border border-[#dfd7cb] px-1.5 py-0.5 text-center font-mono"
+                      />
+                      <span>–</span>
+                      <input
+                        type="number"
+                        min={startPage}
+                        value={endPage}
+                        onChange={(e) =>
+                          setEndPage(Math.max(startPage, Number(e.target.value) || startPage))
+                        }
+                        className="w-12 rounded border border-[#dfd7cb] px-1.5 py-0.5 text-center font-mono"
+                      />
+                      <select
+                        value={ocrMode}
+                        onChange={(e) => setOcrMode(e.target.value as "auto" | "force-ocr")}
+                        className="rounded border border-[#dfd7cb] bg-[#faf7f2] px-2 py-0.5 text-[11px]"
+                      >
+                        <option value="auto">Local ₹0</option>
+                        <option value="force-ocr">OCR (max 3p)</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -564,8 +670,8 @@ export function BookReaderView({
 
                 <textarea
                   rows={4}
-                  placeholder="Extracted pages appear here (or paste book text directly)..."
-                  value={importText}
+                  placeholder="Book preview appears here once loaded (or paste book text directly)..."
+                  value={importText.slice(0, 4000)}
                   onChange={(e) => {
                     setImportText(e.target.value);
                     setImportPages(null);
@@ -581,19 +687,18 @@ export function BookReaderView({
                 )}
                 {importError && <p className="text-xs font-semibold text-red-600">{importError}</p>}
 
-                <div className="flex justify-end">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-[#7a7167]">
+                    No AI tokens used on book import. Run AI only on pages you choose!
+                  </span>
                   <button
                     type="button"
                     disabled={importing}
-                    onClick={() => void handleCreateBook()}
+                    onClick={handleCreateBookZeroCost}
                     className="inline-flex items-center gap-1.5 rounded-xl bg-[#e05a1f] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17] disabled:opacity-50"
                   >
-                    {importing ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
-                    )}
-                    Add Book to Shelf & Open
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Add Book & Read Now (₹0)
                   </button>
                 </div>
               </div>
@@ -608,6 +713,7 @@ export function BookReaderView({
               const theme = COVER_STYLES[book.coverTheme ?? "saffron"];
               const pagesCount =
                 book.pages?.length ?? paginateTextIntoBookPages(book.originalText).length;
+              const bookmarkPage = (book.lastReadSpread ?? 0) * 2 + 1;
 
               return (
                 <div
@@ -615,13 +721,10 @@ export function BookReaderView({
                   onClick={() => openBook(book)}
                   className="group relative flex h-80 cursor-pointer flex-col justify-between overflow-hidden rounded-r-2xl rounded-l-md bg-gradient-to-br p-5 text-white shadow-[8px_12px_24px_-8px_rgba(23,20,18,0.45)] transition duration-300 hover:-translate-y-2 hover:shadow-[12px_18px_32px_-8px_rgba(23,20,18,0.55)]"
                 >
-                  {/* Colored Linen Cover */}
                   <div className={`absolute inset-0 bg-gradient-to-br ${theme.bg}`} />
-                  {/* Realistic Left Spine Crease */}
                   <div className={`absolute inset-y-0 left-0 w-4 ${theme.spine} opacity-90`} />
                   <div className="absolute inset-y-0 left-4 w-1 bg-white/15" />
 
-                  {/* Cover Content */}
                   <div className="relative z-10 pl-3">
                     <div className="flex items-center justify-between gap-2">
                       <span
@@ -650,17 +753,18 @@ export function BookReaderView({
                     <p className="mt-1.5 text-xs text-white/75">{book.author ?? "GranthAI Volume"}</p>
                   </div>
 
-                  {/* Bottom Cover Metadata & Actions */}
                   <div className="relative z-10 space-y-3 pl-3">
                     <div className="flex items-center justify-between border-t border-white/15 pt-3 text-[11px] text-white/80">
                       <span>{pagesCount} pages</span>
-                      <span>{book.concepts.length} concepts</span>
+                      <span>
+                        {bookmarkPage > 1 ? `Bookmark: p.${bookmarkPage}` : "Unread"}
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <span className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-xs font-bold text-[#171412] transition group-hover:bg-white">
                         <BookOpen className="h-3.5 w-3.5 text-[#e05a1f]" />
-                        Open Book
+                        {bookmarkPage > 1 ? "Resume Book" : "Open Book"}
                       </span>
                       <button
                         type="button"
@@ -671,7 +775,7 @@ export function BookReaderView({
                         }}
                         className="rounded-xl bg-black/25 px-3 py-2 text-xs font-semibold text-white ring-1 ring-white/25 hover:bg-black/40"
                       >
-                        Study
+                        AI Study
                       </button>
                     </div>
                   </div>
@@ -704,14 +808,54 @@ export function BookReaderView({
 
           <div>
             <h2 className="font-serif text-base font-bold text-[#171412]">{activeBook?.title}</h2>
-            <p className="font-mono text-[11px] text-[#7a7167]">
-              Spread {safeSpread + 1}/{totalSpreads} · Pages {leftPageNum + 1}
-              {rightRawText ? `–${rightPageNum + 1}` : ""} of {bookPages.length}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#7a7167]">
+              <span>
+                Pages {leftPageNum + 1}
+                {rightRawText ? `–${rightPageNum + 1}` : ""} of {bookPages.length}
+              </span>
+              <span>·</span>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  goToPage(Number(jumpInput) || 1);
+                }}
+                className="inline-flex items-center gap-1"
+              >
+                <span>Go to</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={bookPages.length}
+                  value={jumpInput}
+                  onChange={(e) => setJumpInput(e.target.value)}
+                  className="w-12 rounded border border-[#dfd7cb] bg-[#faf7f2] px-1.5 py-0.5 text-center text-[11px] text-[#171412] outline-none focus:border-[#e05a1f]"
+                />
+                <button
+                  type="submit"
+                  className="rounded bg-[#f4efe7] px-1.5 py-0.5 text-[10px] font-bold text-[#171412] hover:bg-[#e8e0d4]"
+                >
+                  Go
+                </button>
+              </form>
+            </div>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Find in Book */}
+          <button
+            type="button"
+            onClick={() => setShowBookSearch((s) => !s)}
+            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${
+              showBookSearch
+                ? "border-[#171412] bg-[#171412] text-white"
+                : "border-[#dfd7cb] bg-[#faf7f2] text-[#524a42] hover:border-[#e05a1f]"
+            }`}
+          >
+            <Search className="h-3.5 w-3.5" />
+            Find
+          </button>
+
           {/* Font Scale */}
           <div className="inline-flex rounded-xl border border-[#dfd7cb] bg-[#faf7f2] p-0.5 text-xs">
             {(["sm", "md", "lg"] as const).map((sz) => (
@@ -756,26 +900,69 @@ export function BookReaderView({
             </button>
           </div>
 
+          {/* On-Demand AI Study for Current Spread */}
           <button
             type="button"
-            onClick={() => {
-              stopAllAudio();
-              onOpenStudyStudio(activeBook.id);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#e05a1f] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17]"
+            disabled={analyzingSpread}
+            onClick={() => void handleStudyCurrentSpread()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#e05a1f] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17] disabled:opacity-60"
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            Cards, Quiz & Voice →
+            {analyzingSpread ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5" />
+            )}
+            {analyzingSpread ? "Analyzing Spread..." : "Study This Spread (AI) →"}
           </button>
         </div>
       </div>
 
+      {/* In-Book Search Drawer */}
+      {showBookSearch && (
+        <div className="animate-fade-up rounded-2xl border border-[#e4dcd0] bg-white p-4 shadow-xs">
+          <div className="flex items-center gap-2">
+            <Search className="h-4 w-4 text-[#8a7f73]" />
+            <input
+              type="text"
+              autoFocus
+              value={bookSearch}
+              onChange={(e) => setBookSearch(e.target.value)}
+              placeholder="Search keywords across all pages of this book..."
+              className="flex-1 text-xs outline-none"
+            />
+            {bookSearch && (
+              <button
+                type="button"
+                onClick={() => setBookSearch("")}
+                className="text-xs font-semibold text-[#7a7167]"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          {searchMatches.length > 0 && (
+            <div className="mt-3 grid max-h-40 gap-2 overflow-y-auto sm:grid-cols-2">
+              {searchMatches.map((m, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => goToPage(m.pageNum)}
+                  className="rounded-xl border border-[#efe8de] bg-[#faf7f2] px-3 py-2 text-left text-xs hover:border-[#e05a1f]"
+                >
+                  <span className="font-mono font-bold text-[#e05a1f]">Page {m.pageNum}:</span>{" "}
+                  <span className="text-[#524a42]">...{m.snippet}...</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* 3D Hardcover Open Book */}
       <div className="book-perspective relative mx-auto max-w-[1160px]">
         <div className="relative rounded-[28px] bg-gradient-to-b from-[#332720] to-[#231a15] p-3 shadow-[0_24px_60px_-15px_rgba(23,20,18,0.45)] sm:p-5">
-          {/* Stacked Page Edge Illusion */}
           <div className="relative overflow-hidden rounded-2xl border border-[#d6cbbd] bg-[#fdfaf3] shadow-inner">
-            <div className="grid min-h-[520px] md:grid-cols-2">
+            <div className="grid min-h-[540px] md:grid-cols-2">
               {/* LEFT PAGE */}
               <div className="book-gutter-left relative flex flex-col justify-between border-b border-[#e8dfd2] p-7 sm:p-10 md:border-r md:border-b-0">
                 <div>
@@ -799,7 +986,7 @@ export function BookReaderView({
                   </div>
 
                   <div
-                    className={`font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass} ${
+                    className={`max-h-[430px] overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass} ${
                       leftPageNum === 0
                         ? "first-letter:float-left first-letter:mr-2.5 first-letter:font-serif first-letter:text-5xl first-letter:font-bold first-letter:leading-[0.88] first-letter:text-[#e05a1f]"
                         : ""
@@ -809,7 +996,7 @@ export function BookReaderView({
                   </div>
                 </div>
 
-                <div className="mt-8 flex items-center justify-between pt-4 text-xs text-[#8a7f73]">
+                <div className="mt-6 flex items-center justify-between pt-3 text-xs text-[#8a7f73]">
                   <button
                     type="button"
                     disabled={safeSpread === 0 || Boolean(flipDirection)}
@@ -847,30 +1034,32 @@ export function BookReaderView({
                   </div>
 
                   {rightText ? (
-                    <div className={`font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass}`}>
+                    <div
+                      className={`max-h-[430px] overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass}`}
+                    >
                       {rightText}
                     </div>
                   ) : (
                     <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e4dcd0] bg-[#faf7f2] p-6 text-center">
                       <Sparkles className="mb-2 h-6 w-6 text-[#e05a1f]" />
                       <p className="font-serif text-base font-bold text-[#171412]">
-                        End of Reading Spread
+                        End of Book
                       </p>
                       <p className="mt-1 text-xs text-[#665e56]">
-                        Ready to test your recall with 3D Flashcards, Quiz & Feynman Voice?
+                        Ready to generate flashcards, quiz & test your voice recall?
                       </p>
                       <button
                         type="button"
-                        onClick={() => onOpenStudyStudio(activeBook.id)}
+                        onClick={() => void handleStudyCurrentSpread()}
                         className="mt-3 rounded-xl bg-[#e05a1f] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17]"
                       >
-                        Launch Study Studio →
+                        Study Final Page (AI) →
                       </button>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-8 flex items-center justify-between pt-4 text-xs text-[#8a7f73]">
+                <div className="mt-6 flex items-center justify-between pt-3 text-xs text-[#8a7f73]">
                   <span className="font-mono text-[11px]">
                     {rightText ? `Page ${rightPageNum + 1}` : ""}
                   </span>
@@ -886,14 +1075,13 @@ export function BookReaderView({
               </div>
             </div>
 
-            {/* Center Spine Shadow Line (Desktop) */}
             <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-[#d6cbbd] shadow-[0_0_18px_rgba(23,20,18,0.22)] md:block" />
 
-            {/* 3D Animated Page-Turn Leaf Overlay */}
+            {/* 3D Animated Page-Turn Leaf */}
             {flipDirection === "next" && (
               <div className="animate-page-next pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-1/2 border-l border-[#dfd5c7] bg-[#fdfaf3] p-10 md:block">
                 <div className="backface-hidden font-serif text-[#1e1a17]/70 whitespace-pre-line text-[15px] leading-7">
-                  {rightRawText}
+                  {rightRawText.slice(0, 900)}
                 </div>
                 <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#f6f0e4] p-10" />
               </div>
@@ -902,7 +1090,7 @@ export function BookReaderView({
             {flipDirection === "prev" && (
               <div className="animate-page-prev pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-1/2 border-r border-[#dfd5c7] bg-[#fdfaf3] p-10 md:block">
                 <div className="backface-hidden font-serif text-[#1e1a17]/70 whitespace-pre-line text-[15px] leading-7">
-                  {leftRawText}
+                  {leftRawText.slice(0, 900)}
                 </div>
                 <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#f6f0e4] p-10" />
               </div>
@@ -910,10 +1098,27 @@ export function BookReaderView({
           </div>
         </div>
 
-        <p className="mt-2.5 text-center text-[11px] text-[#7a7167]">
-          Tip: Use your keyboard <kbd className="rounded bg-white px-1.5 py-0.5 font-mono ring-1 ring-[#dfd7cb]">←</kbd>{" "}
-          <kbd className="rounded bg-white px-1.5 py-0.5 font-mono ring-1 ring-[#dfd7cb]">→</kbd> arrow keys or click Prev/Next to flip pages.
-        </p>
+        {/* Scrubber Slider for Fast Multi-Page Navigation */}
+        {totalSpreads > 1 && (
+          <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e4dcd0] bg-white px-4 py-2">
+            <span className="font-mono text-[11px] font-semibold text-[#7a7167]">p.1</span>
+            <input
+              type="range"
+              min={0}
+              max={totalSpreads - 1}
+              value={safeSpread}
+              onChange={(e) => {
+                const idx = Number(e.target.value);
+                setSpreadIndex(idx);
+                if (activeBook) onUpdateBook({ ...activeBook, lastReadSpread: idx });
+              }}
+              className="flex-1 accent-[#e05a1f]"
+            />
+            <span className="font-mono text-[11px] font-semibold text-[#7a7167]">
+              p.{bookPages.length}
+            </span>
+          </div>
+        )}
       </div>
     </section>
   );
