@@ -18,6 +18,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+import { PdfBookSpread } from "@/components/PdfBookSpread";
 import { speakTextWithBulbul, stopAllAudio } from "@/lib/audio";
 import { loadPdfFileFromIdb, savePdfFileToIdb } from "@/lib/idb";
 import {
@@ -121,6 +122,7 @@ export function BookReaderView({
   const [bookSearch, setBookSearch] = useState("");
   const [showBookSearch, setShowBookSearch] = useState(false);
   const [readerDisplay, setReaderDisplay] = useState<"book" | "pdf" | "split">("book");
+  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
   const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
@@ -161,6 +163,7 @@ export function BookReaderView({
     let createdUrl: string | null = null;
 
     if (!activeBook?.hasPdf) {
+      setPdfBlob(null);
       setPdfBlobUrl(null);
       setReaderDisplay("book");
       return;
@@ -170,8 +173,10 @@ export function BookReaderView({
       if (!active) return;
       if (blob) {
         createdUrl = URL.createObjectURL(blob);
+        setPdfBlob(blob);
         setPdfBlobUrl(createdUrl);
       } else {
+        setPdfBlob(null);
         setPdfBlobUrl(null);
       }
     });
@@ -263,6 +268,7 @@ export function BookReaderView({
   const openBook = (book: Chapter) => {
     onSelectBook(book.id);
     setSpreadIndex(book.lastReadSpread ?? 0);
+    setReaderDisplay(book.hasPdf ? "pdf" : "book");
     setShowBookSearch(false);
     setBookSearch("");
     setMode("reading");
@@ -533,7 +539,7 @@ export function BookReaderView({
     setSelectedPdfFile(null);
     setImportStatus(null);
     setSpreadIndex(0);
-    setReaderDisplay(hasOriginalPdf ? "split" : "book");
+    setReaderDisplay(hasOriginalPdf ? "pdf" : "book");
     setMode("reading");
   };
 
@@ -889,14 +895,14 @@ export function BookReaderView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* 3-Way View Switcher: 3D Book (Text) | Original PDF | Split */}
-          {pdfBlobUrl && (
+          {/* 3-Way View Switcher: 3D PDF Book | PDF + Text | 3D Text Book */}
+          {pdfBlob && (
             <div className="inline-flex rounded-xl border border-[#dfd7cb] bg-[#faf7f2] p-0.5 text-xs">
               {(
                 [
-                  { id: "book", label: "3D Book" },
+                  { id: "pdf", label: "3D PDF Book" },
                   { id: "split", label: "PDF + Text" },
-                  { id: "pdf", label: "Original PDF" },
+                  { id: "book", label: "3D Text Book" },
                 ] as const
               ).map((v) => (
                 <button
@@ -1031,44 +1037,45 @@ export function BookReaderView({
         </div>
       )}
 
-      {/* Original PDF Full View OR Split (Original PDF + Extracted Text) */}
-      {pdfBlobUrl && readerDisplay === "pdf" ? (
-        <div className="overflow-hidden rounded-3xl border border-[#e4dcd0] bg-[#2a211b] p-3 shadow-xl">
-          <div className="mb-2 flex items-center justify-between px-2 text-xs text-[#e5ddd1]">
-            <span>Original PDF · {activeBook?.pdfFileName ?? activeBook?.title}</span>
-            <a
-              href={pdfBlobUrl}
-              download={activeBook?.pdfFileName ?? `${activeBook?.title ?? "book"}.pdf`}
-              className="rounded-lg bg-white/10 px-2.5 py-1 font-semibold text-white hover:bg-white/20"
-            >
-              Download PDF
-            </a>
-          </div>
-          <iframe
-            key={`${pdfBlobUrl}-${leftPageNum}`}
-            src={`${pdfBlobUrl}#page=${leftPageNum + 1}&view=FitH`}
-            title={activeBook?.title ?? "Original PDF"}
-            className="h-[680px] w-full rounded-2xl bg-white"
-          />
-        </div>
-      ) : pdfBlobUrl && readerDisplay === "split" ? (
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="overflow-hidden rounded-3xl border border-[#e4dcd0] bg-[#2a211b] p-3 shadow-lg lg:col-span-6">
-            <div className="mb-2 flex items-center justify-between px-2 text-[11px] text-[#e5ddd1]">
-              <span>Original PDF (Page {leftPageNum + 1})</span>
+      {/* 3D Original PDF Book View OR Split (3D PDF + Extracted Text) */}
+      {pdfBlob && readerDisplay === "pdf" ? (
+        <div className="space-y-3">
+          {pdfBlobUrl && (
+            <div className="flex items-center justify-between px-1 text-xs text-[#665e56]">
+              <span>
+                3D Original PDF Spread · <strong className="text-[#171412]">{activeBook?.pdfFileName ?? activeBook?.title}</strong>
+              </span>
               <a
                 href={pdfBlobUrl}
                 download={activeBook?.pdfFileName ?? `${activeBook?.title ?? "book"}.pdf`}
-                className="rounded bg-white/10 px-2 py-0.5 font-semibold text-white hover:bg-white/20"
+                className="rounded-xl border border-[#dfd7cb] bg-white px-3 py-1 font-semibold text-[#171412] hover:border-[#e05a1f]"
               >
-                Download
+                Download Original PDF
               </a>
             </div>
-            <iframe
-              key={`${pdfBlobUrl}-split-${leftPageNum}`}
-              src={`${pdfBlobUrl}#page=${leftPageNum + 1}&view=FitH`}
-              title="Original PDF Split View"
-              className="h-[600px] w-full rounded-2xl bg-white"
+          )}
+          <PdfBookSpread
+            pdfBlob={pdfBlob}
+            bookTitle={activeBook?.title ?? "PDF Book"}
+            subject={activeBook?.subject ?? "Original PDF"}
+            spreadIndex={safeSpread}
+            onSpreadChange={(next) => {
+              setSpreadIndex(next);
+              if (activeBook) onUpdateBook({ ...activeBook, lastReadSpread: next });
+            }}
+            onStudySpread={() => void handleStudyCurrentSpread()}
+          />
+        </div>
+      ) : pdfBlob && readerDisplay === "split" ? (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <PdfBookSpread
+              compact
+              pdfBlob={pdfBlob}
+              bookTitle={activeBook?.title ?? "PDF Book"}
+              subject={activeBook?.subject ?? "Original PDF"}
+              spreadIndex={leftPageNum}
+              onSpreadChange={(pageIdx) => goToPage(pageIdx + 1)}
             />
           </div>
 

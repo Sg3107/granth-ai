@@ -20,6 +20,7 @@ import {
   Volume2,
   X,
 } from "lucide-react";
+import { PdfBookSpread } from "@/components/PdfBookSpread";
 import { speakTextWithBulbul, stopAllAudio } from "@/lib/audio";
 import { loadPdfFileFromIdb, savePdfFileToIdb } from "@/lib/idb";
 import {
@@ -84,7 +85,8 @@ export function ReaderPanel({
   onAddStarterCards,
 }: ReaderPanelProps) {
   const [readerView, setReaderView] = useState<"guided" | "passage" | "pdf">("guided");
-  const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+  const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
+  const [pdfPageIdx, setPdfPageIdx] = useState(0);
   const [selectedPdfFile, setSelectedPdfFile] = useState<File | null>(null);
   const [understoodIds, setUnderstoodIds] = useState<Record<string, boolean>>({});
   const [translationStyle, setTranslationStyle] = useState<TranslationStyle>("code-mixed");
@@ -112,26 +114,20 @@ export function ReaderPanel({
 
   useEffect(() => {
     let active = true;
-    let url: string | null = null;
     if (!chapter.hasPdf) {
-      setPdfBlobUrl(null);
+      setPdfBlob(null);
       if (readerView === "pdf") setReaderView("guided");
       return;
     }
+    setPdfPageIdx((chapter.lastReadSpread ?? 0) * 2);
     void loadPdfFileFromIdb(chapter.id).then((blob) => {
       if (!active) return;
-      if (blob) {
-        url = URL.createObjectURL(blob);
-        setPdfBlobUrl(url);
-      } else {
-        setPdfBlobUrl(null);
-      }
+      setPdfBlob(blob ?? null);
     });
     return () => {
       active = false;
-      if (url) URL.revokeObjectURL(url);
     };
-  }, [chapter.id, chapter.hasPdf, readerView]);
+  }, [chapter.id, chapter.hasPdf, chapter.lastReadSpread, readerView]);
 
   const activeTranslatedText =
     chapter.translationLanguage === targetLanguage && chapter.translatedText
@@ -654,7 +650,7 @@ export function ReaderPanel({
               <BookOpen className="h-3.5 w-3.5" />
               Full Passage
             </button>
-            {pdfBlobUrl && (
+            {pdfBlob && (
               <button
                 type="button"
                 onClick={() => setReaderView("pdf")}
@@ -665,7 +661,7 @@ export function ReaderPanel({
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
-                Original PDF
+                3D Original PDF
               </button>
             )}
           </div>
@@ -787,14 +783,15 @@ export function ReaderPanel({
             blurForRecall ? "pointer-events-none select-none blur-md opacity-35" : ""
           }`}
         >
-          {readerView === "pdf" && pdfBlobUrl ? (
-            <div className="overflow-hidden rounded-2xl border border-[#e4dcd0] bg-[#2a211b] p-2">
-              <iframe
-                src={`${pdfBlobUrl}#page=${(chapter.lastReadSpread ?? 0) * 2 + 1}&view=FitH`}
-                title={chapter.pdfFileName ?? chapter.title}
-                className="h-[540px] w-full rounded-xl bg-white"
-              />
-            </div>
+          {readerView === "pdf" && pdfBlob ? (
+            <PdfBookSpread
+              compact
+              pdfBlob={pdfBlob}
+              bookTitle={chapter.pdfFileName ?? chapter.title}
+              subject={chapter.subject}
+              spreadIndex={pdfPageIdx}
+              onSpreadChange={setPdfPageIdx}
+            />
           ) : readerView === "guided" ? (
             <div className="max-h-[540px] space-y-4 overflow-y-auto pr-1">
               {/* TL;DR Big Picture */}
