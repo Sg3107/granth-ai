@@ -4,6 +4,7 @@ import {
   createTelemetry,
   estimateTokenCount,
   getSarvamApiKey,
+  isInsufficientCreditsError,
   safeParseJson,
 } from "@/lib/sarvam";
 import type { ConceptNode } from "@/lib/types";
@@ -95,7 +96,20 @@ ${text.slice(0, 6000)}`;
       maxTokens: 650,
       temperature: 0.2,
       reasoningEffort: "none",
+    }).catch((err) => {
+      if (isInsufficientCreditsError(err)) return null;
+      throw err;
     });
+
+    if (!llm) {
+      const heuristic = buildHeuristicConcepts(text);
+      return NextResponse.json({
+        title: body.title?.trim() || "Custom Study Chapter",
+        concepts: heuristic.concepts,
+        commonMisconception: heuristic.commonMisconception,
+        telemetry: createTelemetry("Concept Extraction (402 fallback)", "sarvam-105b", startedAt, 0, "demo"),
+      });
+    }
 
     const parsed = safeParseJson<ConceptExtractionResponse>(llm.content);
     const fallback = buildHeuristicConcepts(text);

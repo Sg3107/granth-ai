@@ -56,6 +56,9 @@ export function ReaderPanel({
   const [importSubject, setImportSubject] = useState("");
   const [importText, setImportText] = useState("");
   const [importLang, setImportLang] = useState<LanguageCode>("en-IN");
+  const [startPage, setStartPage] = useState<number>(1);
+  const [endPage, setEndPage] = useState<number>(5);
+  const [ocrMode, setOcrMode] = useState<"auto" | "force-ocr">("auto");
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [parseStatus, setParseStatus] = useState<string | null>(null);
@@ -126,16 +129,25 @@ export function ReaderPanel({
   const handleFileUpload = async (file: File) => {
     setImportError(null);
     setImporting(true);
-    setParseStatus(`Uploading ${file.name} to Document AI (sarvam-vision)...`);
+    setParseStatus(
+      `Inspecting ${file.name} (pages ${startPage}–${endPage}, ${
+        ocrMode === "auto" ? "free local PDF first" : "Document AI OCR"
+      })...`
+    );
     try {
       const form = new FormData();
       form.append("file", file);
       form.append("language", importLang);
+      form.append("startPage", String(startPage));
+      form.append("endPage", String(endPage));
+      form.append("ocrMode", ocrMode);
       const submitRes = await fetch("/api/parse", { method: "POST", body: form });
       const submitData = (await submitRes.json()) as {
         jobId?: string;
         status?: string;
         markdown?: string;
+        totalPagesInFile?: number;
+        pagesParsedRange?: string;
         telemetry?: TelemetryEntry;
         error?: string;
       };
@@ -145,7 +157,7 @@ export function ReaderPanel({
       let finalMarkdown = submitData.markdown ?? "";
 
       if (submitData.jobId && submitData.status !== "completed") {
-        // Poll up to ~3 minutes (72 * 2.5s) so multi-page PDFs never prematurely time out
+        // Poll up to ~3 minutes (72 * 2.5s)
         let completed = false;
         for (let attempt = 1; attempt <= 72; attempt++) {
           await new Promise((r) => setTimeout(r, 2500));
@@ -188,7 +200,14 @@ export function ReaderPanel({
       if (!importTitle) {
         setImportTitle(file.name.replace(/\.[^.]+$/, ""));
       }
-      setParseStatus("Document parsed! Review or click Save & Extract Concepts.");
+      const rangeMsg = submitData.totalPagesInFile
+        ? ` (pages ${submitData.pagesParsedRange ?? "1"} of ${submitData.totalPagesInFile})`
+        : "";
+      setParseStatus(
+        `Extracted${rangeMsg}! ${
+          submitData.telemetry?.estimatedCostInr === 0 ? "Cost: ₹0 (local)." : ""
+        } Click Save & Extract Concepts.`
+      );
     } catch (err) {
       setImportError(err instanceof Error ? err.message : "Failed to parse file");
       setParseStatus(null);
@@ -304,7 +323,7 @@ export function ReaderPanel({
                 Import Book Page, Scanned Notes, or Text
               </h3>
               <p className="text-xs text-[#6e655c]">
-                PDFs & images are parsed with <strong>Document AI (sarvam-vision)</strong>, then mapped into testable concepts by <strong>Sarvam 105B</strong>.
+                Digital PDFs extract <strong>free (₹0)</strong> locally. Scanned PDFs/photos slice to your page range (<strong>max 5 pages</strong>) for <strong>Document AI</strong>.
               </p>
             </div>
             <input
@@ -354,6 +373,38 @@ export function ReaderPanel({
                   Source: {l.name}
                 </option>
               ))}
+            </select>
+          </div>
+
+          <div className="mt-2.5 flex flex-wrap items-center gap-2.5 rounded-lg border border-[#e6dfd5] bg-white px-3 py-2 text-xs">
+            <span className="font-medium text-[#5e554c]">PDF Page Range:</span>
+            <label className="inline-flex items-center gap-1">
+              <span className="text-[#7a7167]">From</span>
+              <input
+                type="number"
+                min={1}
+                value={startPage}
+                onChange={(e) => setStartPage(Math.max(1, Number(e.target.value) || 1))}
+                className="w-16 rounded border border-[#dfd7cb] px-2 py-1 text-xs outline-none focus:border-[#d95d24]"
+              />
+            </label>
+            <label className="inline-flex items-center gap-1">
+              <span className="text-[#7a7167]">To</span>
+              <input
+                type="number"
+                min={startPage}
+                value={endPage}
+                onChange={(e) => setEndPage(Math.max(startPage, Number(e.target.value) || startPage))}
+                className="w-16 rounded border border-[#dfd7cb] px-2 py-1 text-xs outline-none focus:border-[#d95d24]"
+              />
+            </label>
+            <select
+              value={ocrMode}
+              onChange={(e) => setOcrMode(e.target.value as "auto" | "force-ocr")}
+              className="rounded border border-[#dfd7cb] bg-[#faf7f2] px-2 py-1 text-xs outline-none focus:border-[#d95d24]"
+            >
+              <option value="auto">Smart Mode (Free local PDF first · ₹0)</option>
+              <option value="force-ocr">Force Document AI OCR (max 5p · ~₹0.49/p)</option>
             </select>
           </div>
 

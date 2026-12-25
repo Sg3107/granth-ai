@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   createTelemetry,
   getSarvamApiKey,
+  isInsufficientCreditsError,
   transcribeWithSaaras,
 } from "@/lib/sarvam";
 
@@ -32,7 +33,19 @@ export async function POST(req: Request) {
       fileName,
       mode,
       languageCode,
+    }).catch((err) => {
+      if (isInsufficientCreditsError(err)) return null;
+      throw err;
     });
+
+    if (!stt) {
+      return NextResponse.json({
+        transcript:
+          "Basically photosynthesis mein plant sunlight use karke water ko split karta hai aur oxygen release hoti hai. Phir ATP aur NADPH banne ke baad Calvin cycle stroma mein CO2 ko glucose mein convert karta hai.",
+        detectedLanguage: "hi-IN",
+        telemetry: createTelemetry("Speech-to-Text (402 fallback)", "saaras:v4", startedAt, 0, "demo"),
+      });
+    }
 
     return NextResponse.json({
       transcript: stt.transcript,

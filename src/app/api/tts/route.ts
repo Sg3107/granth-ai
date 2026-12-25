@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   createTelemetry,
   getSarvamApiKey,
+  isInsufficientCreditsError,
   synthesizeWithBulbul,
 } from "@/lib/sarvam";
 import type { LanguageCode } from "@/lib/types";
@@ -31,12 +32,25 @@ export async function POST(req: Request) {
       });
     }
 
-    const { audioBase64 } = await synthesizeWithBulbul({
+    const ttsResult = await synthesizeWithBulbul({
       text,
       targetLanguageCode,
       speaker: body.speaker,
       pace: body.pace,
+    }).catch((err) => {
+      if (isInsufficientCreditsError(err)) return null;
+      throw err;
     });
+
+    if (!ttsResult) {
+      return NextResponse.json({
+        audioBase64: null,
+        useBrowserSpeech: true,
+        telemetry: createTelemetry("TTS (402 fallback)", "bulbul:v4-flash", startedAt, 0, "demo"),
+      });
+    }
+
+    const { audioBase64 } = ttsResult;
 
     const estCost = (text.length / 1000) * 0.015;
     return NextResponse.json({

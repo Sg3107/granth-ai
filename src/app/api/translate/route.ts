@@ -3,6 +3,7 @@ import {
   createTelemetry,
   estimateTokenCount,
   getSarvamApiKey,
+  isInsufficientCreditsError,
   translateWithSarvam,
 } from "@/lib/sarvam";
 import type { LanguageCode, TranslationStyle } from "@/lib/types";
@@ -48,7 +49,19 @@ export async function POST(req: Request) {
       sourceLanguageCode,
       targetLanguageCode,
       style,
+    }).catch((err) => {
+      if (isInsufficientCreditsError(err)) return null;
+      throw err;
     });
+
+    if (!res) {
+      const modelName = style === "formal" ? "sarvam-translate:v1" : "mayura:v1";
+      return NextResponse.json({
+        translatedText: `[Demo Fallback · Sarvam credits exhausted (402) · ${modelName} (${style}) → ${targetLanguageCode}]\n\n${input}`,
+        modelUsed: modelName,
+        telemetry: createTelemetry("Translate (402 fallback)", modelName, startedAt, 0, "demo"),
+      });
+    }
 
     const tokens = estimateTokenCount(input);
     const estCost = (tokens * 20) / 1_000_000;

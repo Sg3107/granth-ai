@@ -5,6 +5,7 @@ import {
   decideWithPrism,
   estimateTokenCount,
   getSarvamApiKey,
+  isInsufficientCreditsError,
   safeParseJson,
   type PrismQuestionSpec,
 } from "@/lib/sarvam";
@@ -247,20 +248,38 @@ ${transcript}`;
       maxTokens: 750,
       temperature: 0.3,
       reasoningEffort: "none",
-    }).then((res) => {
-      const inTok = res.inputTokens || estimateTokenCount(llmPrompt);
-      const outTok = res.outputTokens || estimateTokenCount(res.content);
-      return {
-        res,
-        telemetry: createTelemetry(
-          "Coach & Flashcards",
-          "sarvam-105b",
-          llmStart,
-          (inTok * 10 + outTok * 25) / 1_000_000,
-          "live"
-        ),
-      };
-    });
+    })
+      .then((res) => {
+        const inTok = res.inputTokens || estimateTokenCount(llmPrompt);
+        const outTok = res.outputTokens || estimateTokenCount(res.content);
+        return {
+          ok: true as const,
+          res,
+          telemetry: createTelemetry(
+            "Coach & Flashcards",
+            "sarvam-105b",
+            llmStart,
+            (inTok * 10 + outTok * 25) / 1_000_000,
+            "live"
+          ),
+        };
+      })
+      .catch((err) => {
+        if (isInsufficientCreditsError(err)) {
+          return {
+            ok: false as const,
+            res: null,
+            telemetry: createTelemetry(
+              "Coach (402 fallback)",
+              "sarvam-105b",
+              llmStart,
+              0,
+              "demo"
+            ),
+          };
+        }
+        throw err;
+      });
 
     const [prismOut, llmOut] = await Promise.all([prismPromise, llmPromise]);
     telemetry.push(prismOut.telemetry, llmOut.telemetry);
@@ -312,7 +331,9 @@ ${transcript}`;
       prism = demoFallback.prism;
     }
 
-    const parsedLlm = safeParseJson<LlmFeedbackPayload>(llmOut.res.content);
+    const parsedLlm =
+      llmOut.ok && llmOut.res ? safeParseJson<LlmFeedbackPayload>(llmOut.res.content) : null;
+    const overallMode = prismOut.ok && llmOut.ok ? "live" : "demo";
 
     return NextResponse.json({
       transcript,
@@ -328,7 +349,7 @@ ${transcript}`;
           ? parsedLlm.flashcards.slice(0, 4)
           : demoFallback.feedback.flashcards,
       telemetry,
-      mode: "live",
+      mode: overallMode,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Recall grading failed";

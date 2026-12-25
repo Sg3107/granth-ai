@@ -16,6 +16,11 @@ function formatSarvamError(prefix: string, status: number, rawBody: string): str
   }
 }
 
+export function isInsufficientCreditsError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.includes("(402)") || msg.toLowerCase().includes("insufficient credit");
+}
+
 export function getSarvamApiKey(): string | null {
   const key = process.env.SARVAM_API_KEY?.trim();
   if (!key || key === "your_sarvam_api_subscription_key_here") {
