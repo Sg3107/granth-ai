@@ -58,11 +58,15 @@ export interface GeneratedFlashcardDraft {
 export interface Chapter {
   id: string;
   title: string;
+  author?: string;
   subject: string;
+  coverTheme?: "emerald" | "indigo" | "saffron" | "plum";
   tldr?: string;
   sourceType: "sample" | "paste" | "document-ai";
   sourceLanguage: LanguageCode;
   originalText: string;
+  pages?: string[];
+  lastReadSpread?: number;
   translatedText?: string;
   translationLanguage?: LanguageCode;
   translationStyle?: TranslationStyle;

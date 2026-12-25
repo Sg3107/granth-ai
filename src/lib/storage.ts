@@ -50,13 +50,16 @@ export function loadChapters(): Chapter[] {
     const parsed = JSON.parse(raw) as Chapter[];
     if (!Array.isArray(parsed) || parsed.length === 0) return SAMPLE_CHAPTERS;
 
-    // Enrich any previously cached sample chapters with latest study pack fields
-    return parsed.map((chap) => {
+    // Enrich any previously cached sample chapters with latest study pack & book pages
+    const merged = parsed.map((chap) => {
       const freshSample = SAMPLE_CHAPTERS.find((s) => s.id === chap.id);
       if (!freshSample) return chap;
       return {
         ...freshSample,
         ...chap,
+        author: chap.author || freshSample.author,
+        coverTheme: chap.coverTheme || freshSample.coverTheme,
+        pages: chap.pages?.length ? chap.pages : freshSample.pages,
         tldr: chap.tldr || freshSample.tldr,
         concepts: chap.concepts.some((c) => c.analogy) ? chap.concepts : freshSample.concepts,
         starterFlashcards: chap.starterFlashcards?.length
@@ -65,6 +68,15 @@ export function loadChapters(): Chapter[] {
         quiz: chap.quiz?.length ? chap.quiz : freshSample.quiz,
       };
     });
+
+    // Append any newly added sample books that aren't in localStorage yet
+    const existingIds = new Set(merged.map((c) => c.id));
+    for (const sample of SAMPLE_CHAPTERS) {
+      if (!existingIds.has(sample.id)) {
+        merged.push(sample);
+      }
+    }
+    return merged;
   } catch {
     return SAMPLE_CHAPTERS;
   }

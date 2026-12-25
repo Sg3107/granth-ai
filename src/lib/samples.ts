@@ -4,10 +4,26 @@ export const SAMPLE_CHAPTERS: Chapter[] = [
   {
     id: "sample-photosynthesis",
     title: "Photosynthesis: Light Reactions & Calvin Cycle",
-    subject: "Biology · Class 11 NCERT",
+    author: "NCERT Biology · Unit III",
+    subject: "Biology · Class 11",
+    coverTheme: "emerald",
     tldr: "Plants run a two-step solar factory: Stage 1 charges energy batteries (ATP + NADPH) by splitting water, and Stage 2 spends those batteries to build glucose from CO2.",
     sourceType: "sample",
     sourceLanguage: "en-IN",
+    pages: [
+      `Photosynthesis is the process by which green plants, algae, and certain bacteria convert light energy into chemical energy stored in glucose.
+
+Inside every leaf cell, specialized organelles called chloroplasts house two tightly coupled stages: the light-dependent reactions along thylakoid membranes and the Calvin cycle inside the surrounding stroma.`,
+      `1. Light-Dependent Reactions (Thylakoid Membrane):
+
+Chlorophyll pigments absorb photons of sunlight, exciting electrons to a higher energy state. Water molecules undergo photolysis—splitting by light—which releases oxygen gas (O2) as a byproduct and supplies replacement electrons.`,
+      `As excited electrons travel down the electron transport chain, their energy pumps protons across the thylakoid membrane to generate two high-energy carriers: ATP and NADPH.
+
+Think of ATP and NADPH as freshly charged rechargeable batteries ready to power sugar synthesis.`,
+      `2. The Calvin Cycle (Stroma):
+
+Using ATP and NADPH from the thylakoid, enzymes in the stroma—most notably RuBisCO—capture atmospheric carbon dioxide (CO2) and fix it into three-carbon organic molecules. Through reduction and regeneration phases, glucose is formed while RuBP recycles to keep the cycle running.`,
+    ],
     originalText: `Photosynthesis is the process by which green plants, algae, and certain bacteria convert light energy into chemical energy stored in glucose. It takes place inside chloroplasts and consists of two tightly coupled stages: the light-dependent reactions and the Calvin cycle (light-independent reactions).
 
 1. Light-Dependent Reactions (Thylakoid Membrane):
@@ -91,10 +107,27 @@ Key Takeaway: Light reactions capture solar energy into ATP and NADPH (releasing
   {
     id: "sample-article-21",
     title: "Article 21: Right to Life & Personal Liberty",
-    subject: "Indian Polity · Constitutional Law",
+    author: "Indian Constitutional Law",
+    subject: "Indian Polity",
+    coverTheme: "indigo",
     tldr: "Article 21 evolved from a narrow check on police action into India's Golden Triangle safeguard ensuring any law restricting life or dignity is fair, just, and reasonable.",
     sourceType: "sample",
     sourceLanguage: "en-IN",
+    pages: [
+      `Article 21 of the Constitution of India states: "No person shall be deprived of his life or personal liberty except according to procedure established by law."
+
+Though just 21 words long, judicial interpretation over seven decades has turned it into the beating heart of fundamental rights in India—protecting every person, citizen or non-citizen.`,
+      `1. From Gopalan (1950) to Maneka Gandhi (1978):
+
+In A.K. Gopalan (1950), the Supreme Court held that Article 21 only shielded citizens from arbitrary executive action, not arbitrary statutes passed by Parliament. In Maneka Gandhi v. Union of India (1978), the Court overturned that narrow reading.`,
+      `Maneka Gandhi ruled that any "procedure established by law" must itself be fair, just, and reasonable—not fanciful, oppressive, or arbitrary—effectively importing substantive due process into Indian jurisprudence.
+
+2. The Golden Triangle:
+The Court connected Articles 14 (Equality), 19 (Freedoms), and 21 (Life & Liberty). Any law restricting liberty must satisfy all three.`,
+      `3. Living With Human Dignity:
+
+"Life" under Article 21 does not mean mere animal existence. Through landmark rulings—including K.S. Puttaswamy on Privacy—the Supreme Court expanded Article 21 to protect human dignity, clean environment, livelihood, shelter, and speedy trial.`,
+    ],
     originalText: `Article 21 of the Constitution of India states: "No person shall be deprived of his life or personal liberty except according to procedure established by law." Though brief in wording, judicial interpretation has transformed it into the cornerstone of fundamental rights in India.
 
 1. From Gopalan to Maneka Gandhi (1978):
@@ -171,11 +204,27 @@ The Court held that Articles 14 (Equality), 19 (Freedoms), and 21 (Life & Libert
   },
   {
     id: "sample-handwritten-notes",
-    title: "Scanned Notes: Spaced Repetition & Memory Curves",
-    subject: "Cognitive Science · Handwritten Page (OCR)",
+    title: "How Memory Works: Ebbinghaus & Feynman",
+    author: "Handwritten Lecture Notes (OCR)",
+    subject: "Cognitive Science",
+    coverTheme: "saffron",
     tldr: "Passive re-reading creates an illusion of fluency while memory plunges within 48 hours; speaking ideas in plain words right before forgetting locks them in permanently.",
     sourceType: "document-ai",
     sourceLanguage: "en-IN",
+    pages: [
+      `Why Cramming Fails (The Ebbinghaus Forgetting Curve)
+
+Hermann Ebbinghaus demonstrated that human memory decays exponentially within the first 24–48 hours after passive exposure unless we actively retrieve the information.`,
+      `Active Recall & The Testing Effect
+
+Struggling to pull an answer out of memory strengthens neural pathways far more than re-reading or highlighting a page. Recognition feels easy, which tricks the brain into a "fluency illusion."`,
+      `The Feynman Technique
+
+Explaining a concept out loud in plain, everyday words—as if teaching a friend—immediately exposes hidden gaps where you were hiding behind technical jargon.`,
+      `Spaced Repetition (SM-2)
+
+Reviewing right before you are about to forget resets the decay curve and stretches recall intervals from 1 day to 3 days, 7 days, and beyond with minimal study hours.`,
+    ],
     originalText: `## Lecture Note — Why Cramming Fails (Ebbinghaus Forgetting Curve)
 
 - Hermann Ebbinghaus showed that human memory decays exponentially within the first 24–48 hours after passive reading unless retrieved actively.
@@ -233,5 +282,83 @@ The Court held that Articles 14 (Equality), 19 (Freedoms), and 21 (Life & Libert
       },
     ],
     createdAt: 1735100200000,
+  },
+  {
+    id: "sample-macro-rbi",
+    title: "Monetary Policy: How RBI Controls Inflation",
+    author: "Indian Economy · Macroeconomics",
+    subject: "Economics",
+    coverTheme: "plum",
+    tldr: "The Reserve Bank of India adjusts the Repo Rate and Cash Reserve Ratio to cool down excess money flow when inflation spikes or boost growth during slowdowns.",
+    sourceType: "sample",
+    sourceLanguage: "en-IN",
+    pages: [
+      `When prices rise across food, fuel, and everyday goods, purchasing power erodes. The Reserve Bank of India (RBI) acts as the country's monetary guardian, aiming to keep Consumer Price Index (CPI) inflation centered around 4% (±2%).`,
+      `1. The Repo Rate (Policy Lever):
+
+The Repo Rate is the interest rate at which commercial banks borrow overnight money from the RBI against government securities. When inflation runs too hot, the Monetary Policy Committee raises the Repo Rate.`,
+      `Higher Repo Rates make borrowing costlier for banks, which then raise home, auto, and business loan rates. Consumers and companies slow down spending, cooling demand and pulling inflation back down.`,
+      `2. Cash Reserve Ratio (CRR):
+
+CRR is the fraction of total deposits commercial banks must park in cash with the RBI—earning zero interest. Raising CRR immediately drains lendable cash from the banking system.`,
+    ],
+    originalText: `When prices rise across food, fuel, and everyday goods, purchasing power erodes. The Reserve Bank of India (RBI) acts as the country's monetary guardian, aiming to keep CPI inflation centered around 4% (±2%).
+
+1. The Repo Rate (Policy Lever):
+The Repo Rate is the interest rate at which commercial banks borrow overnight money from the RBI against government securities. When inflation runs too hot, the Monetary Policy Committee raises the Repo Rate. Higher Repo Rates make borrowing costlier for banks, which then raise home, auto, and business loan rates—cooling excess demand.
+
+2. Cash Reserve Ratio (CRR):
+CRR is the fraction of total deposits commercial banks must keep in cash with the RBI. Raising CRR immediately drains lendable liquidity from the banking system.`,
+    concepts: [
+      {
+        id: "c1",
+        title: "RBI Inflation Target (4% ± 2%)",
+        summary: "RBI targets CPI inflation at 4% within a tolerance band of 2% to 6%.",
+        analogy: "Think of 4% as the thermostat setting on India's economic AC—too high overheats prices, too low freezes growth.",
+        keyTerms: ["RBI", "CPI", "inflation", "4%"],
+      },
+      {
+        id: "c2",
+        title: "Repo Rate Transmission",
+        summary: "Raising Repo Rate increases bank borrowing costs, making loans pricier and cooling demand.",
+        analogy: "Repo Rate is the wholesale price of money; when RBI hikes wholesale cost, retail EMIs rise too.",
+        keyTerms: ["Repo", "interest", "borrow", "loans"],
+      },
+      {
+        id: "c3",
+        title: "Cash Reserve Ratio (CRR)",
+        summary: "The mandatory cash percentage banks lock with RBI, directly controlling liquidity.",
+        analogy: "CRR is like keeping emergency cash locked in a vault—higher CRR means less cash left to lend out.",
+        keyTerms: ["CRR", "deposits", "cash", "liquidity"],
+      },
+    ],
+    commonMisconception: "Confusing Repo Rate (RBI lending to banks) with Reverse Repo / SDF (banks parking surplus funds with RBI).",
+    starterFlashcards: [
+      {
+        front: "What happens to EMI loan rates and inflation when RBI raises the Repo Rate?",
+        back: "Banks pay more to borrow from RBI, so they raise loan EMIs, slowing borrowing and cooling inflation.",
+        memoryHook: "Higher Repo → Pricier EMIs → Less Spending → Lower Inflation.",
+      },
+      {
+        front: "What is Cash Reserve Ratio (CRR)?",
+        back: "The mandatory percentage of customer deposits banks must hold as cash with the RBI.",
+        memoryHook: "CRR = Cash Locked at RBI (drains liquidity when raised).",
+      },
+    ],
+    quiz: [
+      {
+        id: "q1",
+        question: "If inflation rises above 6%, what does RBI's Monetary Policy Committee typically do to the Repo Rate?",
+        options: [
+          "Cut the Repo Rate to zero",
+          "Hike the Repo Rate to make borrowing costlier",
+          "Abolish CRR",
+          "Print more currency notes",
+        ],
+        correctIndex: 1,
+        explanation: "A Repo Rate hike raises borrowing costs across banks, slowing excess demand and inflation.",
+      },
+    ],
+    createdAt: 1735100300000,
   },
 ];

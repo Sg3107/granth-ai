@@ -91,6 +91,71 @@ body {
   transform: rotateY(180deg);
 }
 
+/* 3D Open-Book Page Turn Animations */
+.book-perspective {
+  perspective: 2200px;
+}
+
+@keyframes pageFlipForward {
+  0% {
+    transform: rotateY(0deg);
+    box-shadow: -8px 0 24px rgba(23, 20, 18, 0.16);
+  }
+  50% {
+    transform: rotateY(-92deg);
+    box-shadow: -20px 8px 38px rgba(23, 20, 18, 0.25);
+  }
+  100% {
+    transform: rotateY(-180deg);
+    box-shadow: 4px 0 12px rgba(23, 20, 18, 0.08);
+  }
+}
+
+@keyframes pageFlipBackward {
+  0% {
+    transform: rotateY(0deg);
+    box-shadow: 8px 0 24px rgba(23, 20, 18, 0.16);
+  }
+  50% {
+    transform: rotateY(92deg);
+    box-shadow: 20px 8px 38px rgba(23, 20, 18, 0.25);
+  }
+  100% {
+    transform: rotateY(180deg);
+    box-shadow: -4px 0 12px rgba(23, 20, 18, 0.08);
+  }
+}
+
+.animate-page-next {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  animation: pageFlipForward 0.62s cubic-bezier(0.42, 0, 0.2, 1) forwards;
+}
+
+.animate-page-prev {
+  transform-origin: right center;
+  transform-style: preserve-3d;
+  animation: pageFlipBackward 0.62s cubic-bezier(0.42, 0, 0.2, 1) forwards;
+}
+
+.book-gutter-left {
+  background-image: linear-gradient(
+    to left,
+    rgba(23, 20, 18, 0.07) 0%,
+    rgba(23, 20, 18, 0.02) 4%,
+    transparent 12%
+  );
+}
+
+.book-gutter-right {
+  background-image: linear-gradient(
+    to right,
+    rgba(23, 20, 18, 0.07) 0%,
+    rgba(23, 20, 18, 0.02) 4%,
+    transparent 12%
+  );
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;

@@ -67,13 +67,17 @@ export async function POST(req: Request) {
         try {
           const localResult = await extractText(new Uint8Array(rawBytes), {
             pages: localPages,
-            mergePages: true,
+            mergePages: false,
           });
-          const extracted = (typeof localResult.text === "string" ? localResult.text : "").trim();
+          const rawPages = Array.isArray(localResult.text)
+            ? localResult.text.map((p) => p.trim()).filter(Boolean)
+            : [];
+          const extracted = rawPages.join("\n\n");
           if (extracted.length >= 80) {
             return NextResponse.json({
               status: "completed",
               markdown: extracted,
+              pages: rawPages,
               pageCount: localPages.length,
               totalPagesInFile,
               pagesParsedRange: `${safeStart}-${localEnd}`,
