@@ -41,12 +41,11 @@ export interface ConceptNode {
   keyTerms: string[];
 }
 
-export interface QuizQuestion {
+export interface KeyTakeaway {
   id: string;
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
+  point: string;
+  whyItMatters: string;
+  rememberCue: string;
 }
 
 export interface GeneratedFlashcardDraft {
@@ -79,7 +78,7 @@ export interface Chapter {
   concepts: ConceptNode[];
   commonMisconception: string;
   starterFlashcards?: GeneratedFlashcardDraft[];
-  quiz?: QuizQuestion[];
+  keyTakeaways?: KeyTakeaway[];
   createdAt: number;
 }
 

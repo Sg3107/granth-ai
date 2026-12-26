@@ -25,8 +25,8 @@ import {
   SUPPORTED_LANGUAGES,
   type Chapter,
   type GeneratedFlashcardDraft,
+  type KeyTakeaway,
   type LanguageCode,
-  type QuizQuestion,
   type TelemetryEntry,
 } from "@/lib/types";
 
@@ -400,7 +400,7 @@ export function BookReaderView({
         concepts?: Chapter["concepts"];
         commonMisconception?: string;
         starterFlashcards?: GeneratedFlashcardDraft[];
-        quiz?: QuizQuestion[];
+        keyTakeaways?: KeyTakeaway[];
         telemetry?: TelemetryEntry;
         error?: string;
       };
@@ -417,7 +417,9 @@ export function BookReaderView({
         starterFlashcards: pack.starterFlashcards?.length
           ? pack.starterFlashcards
           : activeBook.starterFlashcards,
-        quiz: pack.quiz?.length ? pack.quiz : activeBook.quiz,
+        keyTakeaways: pack.keyTakeaways?.length
+          ? pack.keyTakeaways
+          : activeBook.keyTakeaways,
       };
       onUpdateBook(updatedBook);
       if (updatedBook.starterFlashcards?.length) {
@@ -592,7 +594,7 @@ export function BookReaderView({
                 Your GranthAI Bookshelf
               </h2>
               <p className="text-xs text-[#665e56]">
-                Load full PDFs (all pages, ₹0) to read from cover to cover, then tap AI whenever you want cards, quiz, or voice recall.
+                Load full PDFs (all pages, ₹0) to read from cover to cover, then tap AI whenever you want cards, key takeaways, or voice recall.
               </p>
             </div>
           </div>
@@ -1256,7 +1258,7 @@ export function BookReaderView({
                           End of Book
                         </p>
                         <p className="mt-1 text-xs text-[#665e56]">
-                          Ready to generate flashcards, quiz & test your voice recall?
+                          Ready to generate flashcards, key takeaways &amp; test your voice recall?
                         </p>
                         <button
                           type="button"

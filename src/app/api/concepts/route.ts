@@ -7,7 +7,7 @@ import {
   isInsufficientCreditsError,
   safeParseJson,
 } from "@/lib/sarvam";
-import type { ConceptNode, GeneratedFlashcardDraft, QuizQuestion } from "@/lib/types";
+import type { ConceptNode, GeneratedFlashcardDraft, KeyTakeaway } from "@/lib/types";
 
 interface StudyPackResponse {
   title?: string;
@@ -21,11 +21,10 @@ interface StudyPackResponse {
   }>;
   commonMisconception?: string;
   starterFlashcards?: GeneratedFlashcardDraft[];
-  quiz?: Array<{
-    question: string;
-    options: string[];
-    correctIndex: number;
-    explanation: string;
+  keyTakeaways?: Array<{
+    point: string;
+    whyItMatters: string;
+    rememberCue: string;
   }>;
 }
 
@@ -36,7 +35,7 @@ function buildHeuristicStudyPack(text: string, titleHint?: string): {
   concepts: ConceptNode[];
   commonMisconception: string;
   starterFlashcards: GeneratedFlashcardDraft[];
-  quiz: QuizQuestion[];
+  keyTakeaways: KeyTakeaway[];
 } {
   const lower = text.toLowerCase();
   const genre =
@@ -83,17 +82,11 @@ function buildHeuristicStudyPack(text: string, titleHint?: string): {
     memoryHook: c.keyTerms.length > 0 ? `Keywords: ${c.keyTerms.join(" · ")}` : c.title,
   }));
 
-  const quiz: QuizQuestion[] = concepts.slice(0, 2).map((c, idx) => ({
-    id: `q${idx + 1}`,
-    question: `Which statement best matches "${c.title}"?`,
-    options: [
-      c.summary,
-      "It is an unrelated side effect that plays no role.",
-      "It only applies when no energy or input is present.",
-      "None of the mechanisms described in the text.",
-    ],
-    correctIndex: 0,
-    explanation: c.summary,
+  const keyTakeaways: KeyTakeaway[] = concepts.map((c, idx) => ({
+    id: `k${idx + 1}`,
+    point: `${c.title}: ${c.summary}`,
+    whyItMatters: `Core ${genre} takeaway from these pages—connects the main argument to its practical consequence.`,
+    rememberCue: c.keyTerms.length > 0 ? `Remember: ${c.keyTerms.join(" · ")}` : `Remember: ${c.title}`,
   }));
 
   return {
@@ -104,7 +97,7 @@ function buildHeuristicStudyPack(text: string, titleHint?: string): {
     commonMisconception:
       "Confusing surface definitions with the underlying cause-and-effect mechanism.",
     starterFlashcards,
-    quiz,
+    keyTakeaways,
   };
 }
 
@@ -170,16 +163,15 @@ Return ONLY valid JSON matching this exact schema:
       "memoryHook": "short memorable hook"
     }
   ],
-  "quiz": [
+  "keyTakeaways": [
     {
-      "question": "1 crisp multiple-choice question testing understanding",
-      "options": ["Option A", "Option B", "Option C", "Option D"],
-      "correctIndex": 0,
-      "explanation": "1-sentence explanation"
+      "point": "1 clear, memorable thing learned from across these pages",
+      "whyItMatters": "1-sentence genre-appropriate reason why this insight matters or how it works",
+      "rememberCue": "short 'Remember: ...' anchor phrase"
     }
   ]
 }
-Include 3 concepts, 3 starterFlashcards, and 2 quiz questions.
+Include 3 concepts, 3 starterFlashcards, and 3-4 keyTakeaways covering the most important things learned across all pages provided.
 
 Passage:
 ${samplePassageForAnalysis(text, 5500)}`;
@@ -239,19 +231,15 @@ ${samplePassageForAnalysis(text, 5500)}`;
           }))
         : fallback.starterFlashcards;
 
-    const quiz: QuizQuestion[] =
-      parsed?.quiz && parsed.quiz.length > 0
-        ? parsed.quiz.slice(0, 3).map((q, i) => ({
-            id: `q${i + 1}`,
-            question: q.question,
-            options: Array.isArray(q.options) && q.options.length >= 2 ? q.options.slice(0, 4) : fallback.quiz[0].options,
-            correctIndex:
-              typeof q.correctIndex === "number" && q.correctIndex >= 0 && q.correctIndex < (q.options?.length ?? 4)
-                ? q.correctIndex
-                : 0,
-            explanation: q.explanation || "Review the concept card above for the full mechanism.",
+    const keyTakeaways: KeyTakeaway[] =
+      parsed?.keyTakeaways && parsed.keyTakeaways.length > 0
+        ? parsed.keyTakeaways.slice(0, 5).map((k, i) => ({
+            id: `k${i + 1}`,
+            point: k.point,
+            whyItMatters: k.whyItMatters || "Key insight synthesized from the analyzed pages.",
+            rememberCue: k.rememberCue || `Remember: ${concepts[i]?.title ?? "Core takeaway"}`,
           }))
-        : fallback.quiz;
+        : fallback.keyTakeaways;
 
     const inTok = llm.inputTokens || estimateTokenCount(prompt);
     const outTok = llm.outputTokens || estimateTokenCount(llm.content);
@@ -264,7 +252,7 @@ ${samplePassageForAnalysis(text, 5500)}`;
       concepts,
       commonMisconception: parsed?.commonMisconception || fallback.commonMisconception,
       starterFlashcards,
-      quiz,
+      keyTakeaways,
       telemetry: createTelemetry("Study Pack Build", "sarvam-105b", startedAt, costInr, "live"),
     });
   } catch (err) {

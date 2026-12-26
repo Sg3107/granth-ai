@@ -28,8 +28,8 @@ import {
   type Chapter,
   type ConceptNode,
   type GeneratedFlashcardDraft,
+  type KeyTakeaway,
   type LanguageCode,
-  type QuizQuestion,
   type TelemetryEntry,
   type TranslationStyle,
 } from "@/lib/types";
@@ -245,7 +245,7 @@ export function ReaderPanel({
         concepts?: ConceptNode[];
         commonMisconception?: string;
         starterFlashcards?: GeneratedFlashcardDraft[];
-        quiz?: QuizQuestion[];
+        keyTakeaways?: KeyTakeaway[];
         telemetry?: TelemetryEntry;
         error?: string;
       };
@@ -262,7 +262,9 @@ export function ReaderPanel({
         starterFlashcards: data.starterFlashcards?.length
           ? data.starterFlashcards
           : chapter.starterFlashcards,
-        quiz: data.quiz?.length ? data.quiz : chapter.quiz,
+        keyTakeaways: data.keyTakeaways?.length
+          ? data.keyTakeaways
+          : chapter.keyTakeaways,
       };
       onUpdateChapter(updated);
       if (onAddStarterCards && updated.starterFlashcards?.length) {
@@ -393,7 +395,7 @@ export function ReaderPanel({
     }
     setImportError(null);
     setImporting(true);
-    setParseStatus("Generating TL;DR, Concepts, Flashcards & Quiz with Sarvam 105B...");
+    setParseStatus("Generating TL;DR, Concepts, Flashcards & Key Takeaways with Sarvam 105B...");
     try {
       const res = await fetch("/api/concepts", {
         method: "POST",
@@ -405,11 +407,12 @@ export function ReaderPanel({
       });
       const data = (await res.json()) as {
         title?: string;
+        genre?: string;
         tldr?: string;
         concepts?: Chapter["concepts"];
         commonMisconception?: string;
         starterFlashcards?: GeneratedFlashcardDraft[];
-        quiz?: QuizQuestion[];
+        keyTakeaways?: KeyTakeaway[];
         telemetry?: TelemetryEntry;
         error?: string;
       };
@@ -424,6 +427,7 @@ export function ReaderPanel({
         id: newId,
         title: importTitle.trim() || data.title || "Uploaded Study Chapter",
         subject: importSubject.trim() || "Personal Library",
+        genre: data.genre,
         tldr: data.tldr,
         sourceType: parseStatus?.includes("Document") ? "document-ai" : "paste",
         sourceLanguage: importLang,
@@ -435,7 +439,7 @@ export function ReaderPanel({
           data.commonMisconception ??
           "Confusing definitions with the underlying causal steps.",
         starterFlashcards: data.starterFlashcards,
-        quiz: data.quiz,
+        keyTakeaways: data.keyTakeaways,
         createdAt: Date.now(),
       };
 
@@ -638,7 +642,7 @@ export function ReaderPanel({
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              Save & Build Study Pack (Cards + Quiz)
+              Save & Build Study Pack (Cards + Takeaways)
             </button>
           </div>
         </div>

@@ -2,20 +2,20 @@
 
 import { useEffect, useState } from "react";
 import {
+  BookmarkCheck,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Headphones,
-  HelpCircle,
   Layers,
   LayoutList,
   Lightbulb,
   Mic,
   RotateCw,
   Sparkles,
+  Square,
   Volume2,
-  XCircle,
 } from "lucide-react";
 import { CommuteDeck } from "@/components/CommuteDeck";
 import { VoiceRecallPanel } from "@/components/VoiceRecallPanel";
@@ -28,7 +28,7 @@ import type {
   TelemetryEntry,
 } from "@/lib/types";
 
-type StudioTab = "cards" | "quiz" | "voice" | "commute";
+type StudioTab = "cards" | "takeaways" | "voice" | "commute";
 
 interface StudyStudioPanelProps {
   chapter: Chapter;
@@ -93,10 +93,9 @@ export function StudyStudioPanel({
   const [cardsLayout, setCardsLayout] = useState<"deck" | "sheet">("deck");
   const [cardIndex, setCardIndex] = useState(0);
   const [isCardFlipped, setIsCardFlipped] = useState(false);
-  const [speakingCard, setSpeakingCard] = useState<string | null>(null);
-  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
+  const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  const [rememberedIds, setRememberedIds] = useState<Record<string, boolean>>({});
 
-  // Prefer chapter starter cards if saved cards lack explanations; merge cleanly
   const chapterSavedCards = allFlashcards.filter((c) => c.chapterId === chapter.id);
   const savedHaveExplanations = chapterSavedCards.some((c) => Boolean(c.explanation));
   const displayCards: GeneratedFlashcardDraft[] =
@@ -119,13 +118,12 @@ export function StudyStudioPanel({
           memoryHook: c.memoryHook,
         }));
 
-  const quizList = chapter.quiz ?? [];
+  const takeaways = chapter.keyTakeaways ?? [];
   const dueCount = allFlashcards.filter((c) => c.nextReviewAt <= Date.now()).length;
 
   useEffect(() => {
     setCardIndex(0);
     setIsCardFlipped(false);
-    setQuizAnswers({});
   }, [chapter.id]);
 
   useEffect(() => {
@@ -137,27 +135,23 @@ export function StudyStudioPanel({
   const safeIndex = displayCards.length > 0 ? Math.min(cardIndex, displayCards.length - 1) : 0;
   const currentCard = displayCards[safeIndex];
 
-  const quizCorrectCount = quizList.filter((q) => quizAnswers[q.id] === q.correctIndex).length;
-  const quizAnsweredCount = quizList.filter((q) => quizAnswers[q.id] !== undefined).length;
+  const rememberedCount = takeaways.filter((t) => rememberedIds[`${chapter.id}:${t.id}`]).length;
 
-  const handleSpeakCard = async (card: GeneratedFlashcardDraft, key: string, includeExplanation: boolean) => {
-    if (speakingCard === key) {
+  const handleSpeakText = async (text: string, key: string) => {
+    if (speakingKey === key) {
       stopAllAudio();
-      setSpeakingCard(null);
+      setSpeakingKey(null);
       return;
     }
-    setSpeakingCard(key);
+    setSpeakingKey(key);
     try {
-      const text = includeExplanation
-        ? `Answer: ${card.back}. ${card.explanation ?? ""} Memory hook: ${card.memoryHook}`
-        : card.front;
       await speakTextWithBulbul({
-        text,
+        text: text.slice(0, 1200),
         targetLanguageCode: preferredLanguage,
         onTelemetry,
       });
     } finally {
-      setSpeakingCard(null);
+      setSpeakingKey(null);
     }
   };
 
@@ -185,6 +179,7 @@ export function StudyStudioPanel({
   };
 
   const currentTheme = getGenreTheme(currentCard?.genre || chapter.genre);
+  const chapterTheme = getGenreTheme(chapter.genre);
 
   return (
     <div className="flex flex-col overflow-hidden rounded-3xl border border-[#e4dcd0] bg-white shadow-[0_10px_35px_-15px_rgba(23,20,18,0.08)]">
@@ -196,13 +191,13 @@ export function StudyStudioPanel({
               2 · Interactive Practice & Recall
             </span>
             {chapter.genre && (
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${currentTheme.pill}`}>
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${chapterTheme.pill}`}>
                 {chapter.genre}
               </span>
             )}
           </div>
           <span className="text-[11px] font-medium text-[#7a7167]">
-            {displayCards.length} cards · {quizList.length} quiz Qs
+            {displayCards.length} cards · {takeaways.length} takeaways
           </span>
         </div>
 
@@ -222,15 +217,15 @@ export function StudyStudioPanel({
 
           <button
             type="button"
-            onClick={() => setActiveTab("quiz")}
+            onClick={() => setActiveTab("takeaways")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
-              activeTab === "quiz"
+              activeTab === "takeaways"
                 ? "bg-[#171412] text-white shadow-xs"
                 : "text-[#5c534a] hover:text-[#171412]"
             }`}
           >
-            <HelpCircle className="h-3.5 w-3.5 text-[#ff8b52]" />
-            Quiz ({quizList.length})
+            <BookmarkCheck className="h-3.5 w-3.5 text-[#ff8b52]" />
+            Takeaways ({takeaways.length})
           </button>
 
           <button
@@ -261,7 +256,7 @@ export function StudyStudioPanel({
         </div>
       </div>
 
-      {/* Tab Body */}
+      {/* Tab 1: Genre-Aware 3D Cards & Explanations */}
       {activeTab === "cards" && (
         <div className="p-5">
           {!currentCard ? (
@@ -269,12 +264,11 @@ export function StudyStudioPanel({
               <Sparkles className="mx-auto mb-2 h-6 w-6 text-[#e05a1f]" />
               <p className="text-sm font-semibold text-[#171412]">No cards for this section yet</p>
               <p className="mt-1 text-xs text-[#6e6459]">
-                Pick your page range and click <strong>&ldquo;Analyze Pages &amp; Build Cards&rdquo;</strong> on the left to generate genre-tailored cards &amp; explanations.
+                Pick your page range and click <strong>&ldquo;Analyze Pages &amp; Build Cards&rdquo;</strong> on the left to generate genre-tailored cards &amp; takeaways.
               </p>
             </div>
           ) : (
             <div className="space-y-4">
-              {/* Toolbar: View Mode + Audio + Commute */}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <div className="inline-flex rounded-xl border border-[#dfd7cb] bg-[#faf7f2] p-0.5 text-[11px]">
@@ -309,13 +303,16 @@ export function StudyStudioPanel({
                   {cardsLayout === "deck" && (
                     <button
                       type="button"
-                      onClick={() =>
-                        void handleSpeakCard(currentCard, `deck-${safeIndex}`, isCardFlipped)
-                      }
+                      onClick={() => {
+                        const txt = isCardFlipped
+                          ? `Answer: ${currentCard.back}. ${currentCard.explanation ?? ""} Memory hook: ${currentCard.memoryHook}`
+                          : currentCard.front;
+                        void handleSpeakText(txt, `deck-${safeIndex}`);
+                      }}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfd7cb] bg-white px-3 py-1.5 text-xs font-semibold text-[#171412] hover:border-[#e05a1f]"
                     >
                       <Volume2 className="h-3.5 w-3.5 text-[#e05a1f]" />
-                      {speakingCard === `deck-${safeIndex}`
+                      {speakingKey === `deck-${safeIndex}`
                         ? "Stop"
                         : isCardFlipped
                           ? "Hear Explanation"
@@ -338,7 +335,6 @@ export function StudyStudioPanel({
 
               {cardsLayout === "deck" ? (
                 <>
-                  {/* Spacious Interactive 3D Flip Card */}
                   <div
                     onClick={() => setIsCardFlipped((f) => !f)}
                     className="perspective-1000 h-[360px] cursor-pointer"
@@ -348,7 +344,7 @@ export function StudyStudioPanel({
                         isCardFlipped ? "rotate-y-180" : ""
                       }`}
                     >
-                      {/* Front Face */}
+                      {/* Front */}
                       <div className="backface-hidden absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#e4dcd0] bg-gradient-to-br from-[#fcfaf7] via-white to-[#fff5ee]/60 p-6 shadow-sm">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -382,7 +378,7 @@ export function StudyStudioPanel({
                         </div>
                       </div>
 
-                      {/* Back Face: Direct Answer + Genre-Aware Deep Explanation + Memory Hook */}
+                      {/* Back */}
                       <div className="backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#e05a1f]/40 bg-gradient-to-br from-[#fffaf6] to-white p-5 shadow-sm">
                         <div className="flex items-center justify-between gap-2 border-b border-[#efe8de] pb-2.5">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -434,7 +430,6 @@ export function StudyStudioPanel({
                     </div>
                   </div>
 
-                  {/* Next / Prev + Dots */}
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
@@ -476,7 +471,6 @@ export function StudyStudioPanel({
                   </div>
                 </>
               ) : (
-                /* Structured All-Explanations Study Sheet View */
                 <div className="max-h-[460px] space-y-3.5 overflow-y-auto pr-1">
                   {displayCards.map((fc, idx) => {
                     const theme = getGenreTheme(fc.genre || chapter.genre);
@@ -503,11 +497,16 @@ export function StudyStudioPanel({
                           </div>
                           <button
                             type="button"
-                            onClick={() => void handleSpeakCard(fc, `sheet-${idx}`, true)}
+                            onClick={() =>
+                              void handleSpeakText(
+                                `${fc.back}. ${fc.explanation ?? ""} ${fc.memoryHook}`,
+                                `sheet-${idx}`
+                              )
+                            }
                             className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-[#524a42] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f]"
                           >
                             <Volume2 className="h-3 w-3 text-[#e05a1f]" />
-                            {speakingCard === `sheet-${idx}` ? "Stop" : "Listen"}
+                            {speakingKey === `sheet-${idx}` ? "Stop" : "Listen"}
                           </button>
                         </div>
 
@@ -536,16 +535,15 @@ export function StudyStudioPanel({
                 </div>
               )}
 
-              {/* Nudge to Voice Test */}
               <div className="flex items-center justify-between rounded-2xl border border-[#efe8de] bg-[#faf7f2] px-4 py-3 text-xs">
-                <span className="text-[#524a42]">Ready to test yourself without looking?</span>
+                <span className="text-[#524a42]">Review key takeaways or test your voice recall next:</span>
                 <button
                   type="button"
-                  onClick={() => setActiveTab("voice")}
+                  onClick={() => setActiveTab("takeaways")}
                   className="inline-flex items-center gap-1.5 font-bold text-[#e05a1f] hover:underline"
                 >
-                  <Mic className="h-3.5 w-3.5" />
-                  Take Voice Feynman Test →
+                  <BookmarkCheck className="h-3.5 w-3.5" />
+                  Important Things Learned →
                 </button>
               </div>
             </div>
@@ -553,77 +551,98 @@ export function StudyStudioPanel({
         </div>
       )}
 
-      {activeTab === "quiz" && (
+      {/* Tab 2: Important Things Learned & To Remember (replaces Quiz) */}
+      {activeTab === "takeaways" && (
         <div className="max-h-[580px] space-y-4 overflow-y-auto p-5">
-          {quizList.length === 0 ? (
+          {takeaways.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#dfd7cb] bg-[#faf7f2] py-14 text-center text-sm text-[#6e6459]">
-              Click <strong>&ldquo;Analyze Pages &amp; Build Cards&rdquo;</strong> on the left to generate quiz questions.
+              Click <strong>&ldquo;Analyze Pages &amp; Build Cards&rdquo;</strong> on the left to distill the important things learned across your selected pages.
             </div>
           ) : (
             <>
-              <div className="flex items-center justify-between rounded-2xl bg-[#faf7f2] px-4 py-2.5 text-xs">
-                <span className="font-bold text-[#171412]">Quick Comprehension Check</span>
-                <span className="font-mono font-bold text-[#e05a1f]">
-                  Score: {quizCorrectCount}/{quizList.length} ({quizAnsweredCount} answered)
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#efe8de] bg-[#faf7f2] px-4 py-3">
+                <div>
+                  <p className="text-xs font-bold text-[#171412]">
+                    Important Things Learned &amp; To Remember
+                  </p>
+                  <p className="font-mono text-[11px] text-[#7a7167]">
+                    {rememberedCount}/{takeaways.length} key lessons marked remembered
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const script = takeaways
+                      .map((t, i) => `Takeaway ${i + 1}: ${t.point} ${t.rememberCue}`)
+                      .join(" ");
+                    void handleSpeakText(script, "all-takeaways");
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfd7cb] bg-white px-3 py-1.5 text-xs font-semibold text-[#171412] hover:border-[#e05a1f]"
+                >
+                  {speakingKey === "all-takeaways" ? (
+                    <>
+                      <Square className="h-3 w-3 fill-current text-red-600" /> Stop Audio
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-3.5 w-3.5 text-[#e05a1f]" /> Hear All Takeaways
+                    </>
+                  )}
+                </button>
               </div>
 
-              {quizList.map((q, qIdx) => {
-                const chosen = quizAnswers[q.id];
-                const isAnswered = chosen !== undefined;
-                return (
-                  <div
-                    key={q.id}
-                    className="rounded-2xl border border-[#e4dcd0] bg-[#fcfaf7] p-4"
-                  >
-                    <p className="font-serif text-base font-bold text-[#171412]">
-                      {qIdx + 1}. {q.question}
-                    </p>
-                    <div className="mt-3 space-y-2">
-                      {q.options.map((opt, optIdx) => {
-                        const isPicked = chosen === optIdx;
-                        const isRight = q.correctIndex === optIdx;
-                        let style =
-                          "border-[#e4dcd0] bg-white text-[#2b2622] hover:border-[#e05a1f]";
-                        if (isAnswered) {
-                          if (isRight) {
-                            style = "border-emerald-400 bg-emerald-50 text-emerald-950 font-semibold";
-                          } else if (isPicked && !isRight) {
-                            style = "border-red-300 bg-red-50 text-red-900";
-                          } else {
-                            style = "border-[#ece4d8] bg-white/60 text-[#8a7f73]";
-                          }
-                        }
+              <div className="space-y-3">
+                {takeaways.map((item, idx) => {
+                  const key = `${chapter.id}:${item.id}`;
+                  const checked = Boolean(rememberedIds[key]);
+                  return (
+                    <div
+                      key={item.id}
+                      className={`rounded-2xl border p-4 transition ${
+                        checked
+                          ? "border-emerald-300 bg-emerald-50/40"
+                          : "border-[#e4dcd0] bg-[#fcfaf7] hover:border-[#d3c7b8] hover:bg-white"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-2.5">
+                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#171412] font-mono text-[11px] font-bold text-white">
+                            {idx + 1}
+                          </span>
+                          <h3 className="font-serif text-base font-bold leading-snug text-[#171412]">
+                            {item.point}
+                          </h3>
+                        </div>
 
-                        return (
-                          <button
-                            key={optIdx}
-                            type="button"
-                            disabled={isAnswered}
-                            onClick={() =>
-                              setQuizAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
-                            }
-                            className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition ${style}`}
-                          >
-                            <span>{opt}</span>
-                            {isAnswered && isRight && (
-                              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                            )}
-                            {isAnswered && isPicked && !isRight && (
-                              <XCircle className="h-4 w-4 shrink-0 text-red-500" />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {isAnswered && (
-                      <p className="mt-3 rounded-xl bg-white px-3 py-2 text-xs text-[#524a42] ring-1 ring-[#ece4d8]">
-                        <strong className="text-[#171412]">Why:</strong> {q.explanation}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRememberedIds((prev) => ({ ...prev, [key]: !prev[key] }))
+                          }
+                          className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                            checked
+                              ? "bg-emerald-600 text-white"
+                              : "bg-white text-[#524a42] ring-1 ring-[#e4dcd0] hover:ring-emerald-500"
+                          }`}
+                        >
+                          <CheckCircle2 className="h-3 w-3" />
+                          {checked ? "Locked In" : "Remembered"}
+                        </button>
+                      </div>
+
+                      <p className="mt-2 pl-8 text-xs leading-relaxed text-[#3d3630]">
+                        {item.whyItMatters}
                       </p>
-                    )}
-                  </div>
-                );
-              })}
+
+                      <div className="mt-2.5 ml-8 flex items-center gap-2 rounded-xl border border-[#f3d4c4] bg-[#fff5ee] px-3 py-1.5 text-xs font-semibold text-[#9a3412]">
+                        <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[#e05a1f]" />
+                        <span>{item.rememberCue}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </>
           )}
         </div>

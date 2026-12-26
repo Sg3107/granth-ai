@@ -50,7 +50,7 @@ function mergeWithSamples(books: Chapter[]): Chapter[] {
         chap.starterFlashcards?.length && sampleCardsHaveExplanations
           ? chap.starterFlashcards
           : freshSample.starterFlashcards,
-      quiz: chap.quiz?.length ? chap.quiz : freshSample.quiz,
+      keyTakeaways: chap.keyTakeaways?.length ? chap.keyTakeaways : freshSample.keyTakeaways,
     };
   });
 

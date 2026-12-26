@@ -191,7 +191,7 @@ export default function HomePage() {
                 </span>
               </div>
               <p className="text-[11px] font-medium text-[#6e6459]">
-                3D Bookshelf & Page-Turn Reader · Flashcards · Quiz · Voice Feynman Test
+                3D Bookshelf & Page-Turn Reader · Cards · Key Takeaways · Voice Recall
               </p>
             </div>
           </div>
