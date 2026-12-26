@@ -1,4 +1,3 @@
-import { SAMPLE_CHAPTERS } from "./samples";
 import { loadChapters as loadLegacyChapters, loadFlashcards as loadLegacyCards } from "./storage";
 import type { Chapter, Flashcard } from "./types";
 
@@ -32,35 +31,6 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
-function mergeWithSamples(books: Chapter[]): Chapter[] {
-  const merged = books.map((chap) => {
-    const freshSample = SAMPLE_CHAPTERS.find((s) => s.id === chap.id);
-    if (!freshSample) return chap;
-    const sampleCardsHaveExplanations = chap.starterFlashcards?.some((c) => Boolean(c.explanation));
-    return {
-      ...freshSample,
-      ...chap,
-      author: chap.author || freshSample.author,
-      coverTheme: chap.coverTheme || freshSample.coverTheme,
-      genre: chap.genre || freshSample.genre,
-      pages: chap.pages?.length ? chap.pages : freshSample.pages,
-      tldr: chap.tldr || freshSample.tldr,
-      concepts: chap.concepts.some((c) => c.analogy) ? chap.concepts : freshSample.concepts,
-      starterFlashcards:
-        chap.starterFlashcards?.length && sampleCardsHaveExplanations
-          ? chap.starterFlashcards
-          : freshSample.starterFlashcards,
-      keyTakeaways: chap.keyTakeaways?.length ? chap.keyTakeaways : freshSample.keyTakeaways,
-    };
-  });
-
-  const existingIds = new Set(merged.map((c) => c.id));
-  for (const sample of SAMPLE_CHAPTERS) {
-    if (!existingIds.has(sample.id)) merged.push(sample);
-  }
-  return merged.sort((a, b) => b.createdAt - a.createdAt);
-}
-
 export async function loadBooksFromIdb(): Promise<Chapter[]> {
   try {
     const db = await openDb();
@@ -70,11 +40,21 @@ export async function loadBooksFromIdb(): Promise<Chapter[]> {
       req.onsuccess = () => resolve((req.result as Chapter[]) ?? []);
       req.onerror = () => reject(req.error);
     });
-    if (books.length > 0) {
-      return mergeWithSamples(books);
+
+    // Keep only user-uploaded books (exclude any legacy demo sample-* entries)
+    const userBooks = books
+      .filter((b) => !b.id.startsWith("sample-"))
+      .sort((a, b) => b.createdAt - a.createdAt);
+
+    if (books.length !== userBooks.length) {
+      await saveBooksToIdb(userBooks);
     }
+    if (userBooks.length > 0) return userBooks;
+
     const legacy = loadLegacyChapters();
-    await saveBooksToIdb(legacy);
+    if (legacy.length > 0) {
+      await saveBooksToIdb(legacy);
+    }
     return legacy;
   } catch {
     return loadLegacyChapters();
@@ -157,9 +137,18 @@ export async function loadCardsFromIdb(): Promise<Flashcard[]> {
       req.onsuccess = () => resolve((req.result as Flashcard[]) ?? []);
       req.onerror = () => reject(req.error);
     });
-    if (cards.length > 0) return cards;
+    const userCards = cards.filter(
+      (c) => !c.chapterId.startsWith("sample-") && !c.id.startsWith("card-sample-")
+    );
+    if (cards.length !== userCards.length) {
+      await saveCardsToIdb(userCards);
+    }
+    if (userCards.length > 0) return userCards;
+
     const legacy = loadLegacyCards();
-    await saveCardsToIdb(legacy);
+    if (legacy.length > 0) {
+      await saveCardsToIdb(legacy);
+    }
     return legacy;
   } catch {
     return loadLegacyCards();

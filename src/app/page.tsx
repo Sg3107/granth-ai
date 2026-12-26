@@ -6,8 +6,6 @@ import { BookReaderView } from "@/components/BookReaderView";
 import { ReaderPanel } from "@/components/ReaderPanel";
 import { StudyStudioPanel } from "@/components/StudyStudioPanel";
 import { TelemetryBar } from "@/components/TelemetryBar";
-import { SAMPLE_CHAPTERS } from "@/lib/samples";
-import { computeSm2FromPrism } from "@/lib/sm2";
 import {
   deletePdfFileFromIdb,
   loadBooksFromIdb,
@@ -15,6 +13,7 @@ import {
   saveBooksToIdb,
   saveCardsToIdb,
 } from "@/lib/idb";
+import { computeSm2FromPrism } from "@/lib/sm2";
 import {
   bumpStreak,
   loadStreak,
@@ -29,8 +28,8 @@ import type {
 } from "@/lib/types";
 
 export default function HomePage() {
-  const [chapters, setChapters] = useState<Chapter[]>(SAMPLE_CHAPTERS);
-  const [activeChapterId, setActiveChapterId] = useState<string>(SAMPLE_CHAPTERS[0].id);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [activeChapterId, setActiveChapterId] = useState<string>("");
   const [targetLanguage, setTargetLanguage] = useState<LanguageCode>("hi-IN");
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
   const [streak, setStreak] = useState<StreakState>({
@@ -46,7 +45,7 @@ export default function HomePage() {
   useEffect(() => {
     void loadBooksFromIdb().then((storedBooks) => {
       setChapters(storedBooks);
-      setActiveChapterId(storedBooks[0]?.id ?? SAMPLE_CHAPTERS[0].id);
+      setActiveChapterId(storedBooks[0]?.id ?? "");
     });
     void loadCardsFromIdb().then((storedCards) => {
       setFlashcards(storedCards);
@@ -60,7 +59,7 @@ export default function HomePage() {
   }, []);
 
   const activeChapter =
-    chapters.find((c) => c.id === activeChapterId) ?? chapters[0] ?? SAMPLE_CHAPTERS[0];
+    chapters.find((c) => c.id === activeChapterId) ?? chapters[0] ?? null;
 
   const handleTelemetry = (entry: TelemetryEntry) => {
     setTelemetry((prev) => [...prev.slice(-29), entry]);
@@ -88,12 +87,16 @@ export default function HomePage() {
     void deletePdfFileFromIdb(bookId);
     setChapters((prev) => {
       const next = prev.filter((c) => c.id !== bookId);
-      const safeNext = next.length > 0 ? next : SAMPLE_CHAPTERS;
-      void saveBooksToIdb(safeNext);
+      void saveBooksToIdb(next);
       if (activeChapterId === bookId) {
-        setActiveChapterId(safeNext[0].id);
+        setActiveChapterId(next[0]?.id ?? "");
       }
-      return safeNext;
+      return next;
+    });
+    setFlashcards((prev) => {
+      const next = prev.filter((c) => c.chapterId !== bookId);
+      void saveCardsToIdb(next);
+      return next;
     });
   };
 
@@ -202,7 +205,6 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* Primary Navigation: Bookshelf/Reader vs Study Studio */}
             <div className="flex rounded-full border border-[#dfd7cb] bg-white p-1 shadow-xs">
               <button
                 type="button"
@@ -239,8 +241,8 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Quick Library Pill Rail (shown in Study Studio for 1-click switching) */}
-        {workspaceMode === "studio" && (
+        {/* Quick Library Pill Rail (shown in Study Studio when user has books) */}
+        {workspaceMode === "studio" && chapters.length > 0 && activeChapter && (
           <div className="border-t border-[#ece4d8]/80 bg-white/60">
             <div className="mx-auto flex max-w-[1440px] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6">
               <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-[#8a7f73]">
@@ -285,7 +287,7 @@ export default function HomePage() {
         {workspaceMode === "books" ? (
           <BookReaderView
             books={chapters}
-            activeBookId={activeChapter.id}
+            activeBookId={activeChapter?.id ?? ""}
             targetLanguage={targetLanguage}
             onChangeTargetLanguage={setTargetLanguage}
             onSelectBook={(id) => {
@@ -302,6 +304,23 @@ export default function HomePage() {
             onAddStarterCards={handleAddStarterCards}
             onTelemetry={handleTelemetry}
           />
+        ) : !activeChapter ? (
+          <div className="mx-auto mt-10 max-w-lg rounded-3xl border border-[#e4dcd0] bg-white p-8 text-center shadow-xs">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fff0e8] text-[#e05a1f]">
+              <BookOpen className="h-6 w-6" />
+            </div>
+            <h2 className="font-serif text-xl font-bold text-[#171412]">No Uploaded Books Yet</h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#665e56]">
+              Upload a PDF book or notes on your home Bookshelf first, then analyze any page range here.
+            </p>
+            <button
+              type="button"
+              onClick={() => setWorkspaceMode("books")}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#e05a1f] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17]"
+            >
+              Go to Bookshelf &amp; Upload Book →
+            </button>
+          </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="lg:col-span-6">
@@ -310,7 +329,6 @@ export default function HomePage() {
                 targetLanguage={targetLanguage}
                 onChangeTargetLanguage={setTargetLanguage}
                 onUpdateChapter={handleUpdateChapter}
-                onAddChapter={handleAddChapter}
                 onTelemetry={handleTelemetry}
                 blurForRecall={blurForRecall}
                 onToggleBlur={() => setBlurForRecall((b) => !b)}

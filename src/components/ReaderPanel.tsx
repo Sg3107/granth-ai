@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
@@ -9,20 +9,17 @@ import {
   Eye,
   EyeOff,
   FileText,
-  FileUp,
   Languages,
   LayoutList,
   Lightbulb,
   Loader2,
-  Plus,
   Sparkles,
   Square,
   Volume2,
-  X,
 } from "lucide-react";
 import { PdfBookSpread } from "@/components/PdfBookSpread";
 import { speakTextWithBulbul, stopAllAudio } from "@/lib/audio";
-import { loadPdfFileFromIdb, savePdfFileToIdb } from "@/lib/idb";
+import { loadPdfFileFromIdb } from "@/lib/idb";
 import {
   SUPPORTED_LANGUAGES,
   type Chapter,
@@ -39,7 +36,6 @@ interface ReaderPanelProps {
   targetLanguage: LanguageCode;
   onChangeTargetLanguage: (lang: LanguageCode) => void;
   onUpdateChapter: (updated: Chapter) => void;
-  onAddChapter: (created: Chapter) => void;
   onTelemetry: (entry: TelemetryEntry) => void;
   blurForRecall: boolean;
   onToggleBlur: () => void;
@@ -78,7 +74,6 @@ export function ReaderPanel({
   targetLanguage,
   onChangeTargetLanguage,
   onUpdateChapter,
-  onAddChapter,
   onTelemetry,
   blurForRecall,
   onToggleBlur,
@@ -87,7 +82,6 @@ export function ReaderPanel({
   const [readerView, setReaderView] = useState<"guided" | "passage" | "pdf">("guided");
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [pdfPageIdx, setPdfPageIdx] = useState(0);
-  const [selectedPdfFile, setSelectedPdfFile] = useState<File | null>(null);
   const [understoodIds, setUnderstoodIds] = useState<Record<string, boolean>>({});
   const [translationStyle, setTranslationStyle] = useState<TranslationStyle>("code-mixed");
   const [sideBySide, setSideBySide] = useState(true);
@@ -95,24 +89,8 @@ export function ReaderPanel({
   const [analyzingPack, setAnalyzingPack] = useState(false);
   const [speakingIndex, setSpeakingIndex] = useState<string | null>(null);
   const [activeConceptId, setActiveConceptId] = useState<string | null>(null);
-  const [showImporter, setShowImporter] = useState(false);
-  const [dragOver, setDragOver] = useState(false);
-
-  // Import state
-  const [importTitle, setImportTitle] = useState("");
-  const [importSubject, setImportSubject] = useState("");
-  const [importText, setImportText] = useState("");
-  const [importLang, setImportLang] = useState<LanguageCode>("en-IN");
-  const [startPage, setStartPage] = useState<number>(1);
-  const [endPage, setEndPage] = useState<number>(2);
-  const [ocrMode, setOcrMode] = useState<"auto" | "force-ocr">("auto");
   const [analyzeFrom, setAnalyzeFrom] = useState(1);
   const [analyzeTo, setAnalyzeTo] = useState(2);
-  const [importing, setImporting] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
-  const [parseStatus, setParseStatus] = useState<string | null>(null);
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -238,11 +216,12 @@ export function ReaderPanel({
 
       if (hasMultiPages && selectedText.length < 30) {
         alert(
-          `Pages ${safeFrom}–${safeTo} have no selectable text (likely scanned images). Please re-import those 1–3 pages using Document AI OCR.`
+          `Pages ${safeFrom}–${safeTo} have no selectable text (likely scanned images). Please re-import those 1–3 pages using Document AI OCR from the home Bookshelf.`
         );
         setAnalyzingPack(false);
         return;
       }
+
       const packTitle = hasMultiPages
         ? `${chapter.title} (p.${safeFrom}${safeTo > safeFrom ? `–${safeTo}` : ""})`
         : chapter.title;
@@ -313,170 +292,6 @@ export function ReaderPanel({
     }
   };
 
-  const handleFileUpload = async (file: File) => {
-    setImportError(null);
-    setImporting(true);
-    const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
-    setSelectedPdfFile(isPdf ? file : null);
-    setParseStatus(
-      `Inspecting ${file.name} (pages ${startPage}–${endPage}, ${
-        ocrMode === "auto" ? "free local PDF first" : "Document AI OCR"
-      })...`
-    );
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      form.append("language", importLang);
-      form.append("startPage", String(startPage));
-      form.append("endPage", String(endPage));
-      form.append("ocrMode", ocrMode);
-      const submitRes = await fetch("/api/parse", { method: "POST", body: form });
-      const submitData = (await submitRes.json()) as {
-        jobId?: string;
-        status?: string;
-        markdown?: string;
-        totalPagesInFile?: number;
-        pagesParsedRange?: string;
-        telemetry?: TelemetryEntry;
-        error?: string;
-      };
-      if (!submitRes.ok) throw new Error(submitData.error || "Document AI submit failed");
-      if (submitData.telemetry) onTelemetry(submitData.telemetry);
-
-      let finalMarkdown = submitData.markdown ?? "";
-
-      if (submitData.jobId && submitData.status !== "completed") {
-        let completed = false;
-        for (let attempt = 1; attempt <= 72; attempt++) {
-          await new Promise((r) => setTimeout(r, 2500));
-          const pollRes = await fetch(
-            `/api/parse?jobId=${encodeURIComponent(submitData.jobId)}`
-          );
-          const pollData = (await pollRes.json()) as {
-            status?: string;
-            pagesProcessed?: number;
-            pagesTotal?: number;
-            markdown?: string;
-            telemetry?: TelemetryEntry;
-            error?: string;
-          };
-          if (!pollRes.ok) {
-            throw new Error(pollData.error || "Document AI status check failed");
-          }
-
-          const state = (pollData.status ?? "pending").toLowerCase();
-          if (state === "completed" || state === "partially_completed") {
-            if (pollData.telemetry) onTelemetry(pollData.telemetry);
-            finalMarkdown = pollData.markdown ?? "";
-            completed = true;
-            break;
-          }
-
-          const progress =
-            pollData.pagesTotal && pollData.pagesTotal > 0
-              ? ` (${pollData.pagesProcessed ?? 0}/${pollData.pagesTotal} pages)`
-              : "";
-          setParseStatus(`Document AI: ${state}${progress}...`);
-        }
-
-        if (!completed) {
-          throw new Error("Document AI took longer than 3 minutes. Try a smaller PDF excerpt.");
-        }
-      }
-
-      setImportText(finalMarkdown);
-      if (!importTitle) {
-        setImportTitle(file.name.replace(/\.[^.]+$/, ""));
-      }
-      const rangeMsg = submitData.totalPagesInFile
-        ? ` (pages ${submitData.pagesParsedRange ?? "1"} of ${submitData.totalPagesInFile})`
-        : "";
-      setParseStatus(
-        `Extracted${rangeMsg}! ${
-          submitData.telemetry?.estimatedCostInr === 0 ? "Cost: ₹0 (local)." : ""
-        } Click Save & Build Study Pack.`
-      );
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : "Failed to parse file");
-      setParseStatus(null);
-    } finally {
-      setImporting(false);
-    }
-  };
-
-  const handleSaveChapter = async () => {
-    if (!importText.trim() || importText.trim().length < 30) {
-      setImportError("Please paste or parse at least a short paragraph (30+ characters).");
-      return;
-    }
-    setImportError(null);
-    setImporting(true);
-    setParseStatus("Generating TL;DR, Concepts, Flashcards & Key Takeaways with Sarvam 105B...");
-    try {
-      const res = await fetch("/api/concepts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: importTitle.trim() || undefined,
-          text: importText.trim(),
-        }),
-      });
-      const data = (await res.json()) as {
-        title?: string;
-        genre?: string;
-        tldr?: string;
-        concepts?: Chapter["concepts"];
-        commonMisconception?: string;
-        starterFlashcards?: GeneratedFlashcardDraft[];
-        keyTakeaways?: KeyTakeaway[];
-        telemetry?: TelemetryEntry;
-        error?: string;
-      };
-      if (!res.ok) throw new Error(data.error || "Study pack generation failed");
-      if (data.telemetry) onTelemetry(data.telemetry);
-
-      const newId = `chap-${Date.now()}`;
-      if (selectedPdfFile) {
-        await savePdfFileToIdb(newId, selectedPdfFile);
-      }
-      const newChapter: Chapter = {
-        id: newId,
-        title: importTitle.trim() || data.title || "Uploaded Study Chapter",
-        subject: importSubject.trim() || "Personal Library",
-        genre: data.genre,
-        tldr: data.tldr,
-        sourceType: parseStatus?.includes("Document") ? "document-ai" : "paste",
-        sourceLanguage: importLang,
-        originalText: importText.trim(),
-        hasPdf: Boolean(selectedPdfFile),
-        pdfFileName: selectedPdfFile?.name,
-        concepts: data.concepts ?? [],
-        commonMisconception:
-          data.commonMisconception ??
-          "Confusing definitions with the underlying causal steps.",
-        starterFlashcards: data.starterFlashcards,
-        keyTakeaways: data.keyTakeaways,
-        createdAt: Date.now(),
-      };
-
-      onAddChapter(newChapter);
-      if (onAddStarterCards && newChapter.starterFlashcards?.length) {
-        onAddStarterCards(newChapter, newChapter.starterFlashcards);
-      }
-      setShowImporter(false);
-      setImportTitle("");
-      setImportSubject("");
-      setImportText("");
-      setSelectedPdfFile(null);
-      setParseStatus(null);
-      setReaderView("guided");
-    } catch (err) {
-      setImportError(err instanceof Error ? err.message : "Failed to save chapter");
-    } finally {
-      setImporting(false);
-    }
-  };
-
   const readingText = activeTranslatedText || chapter.originalText;
   const readingLang = activeTranslatedText ? targetLanguage : chapter.sourceLanguage;
 
@@ -503,171 +318,23 @@ export function ReaderPanel({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onToggleBlur}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-              blurForRecall
-                ? "border-[#e05a1f] bg-[#fff0e8] text-[#b84210] shadow-xs"
-                : "border-[#e4dcd0] bg-white text-[#524a42] hover:bg-[#f7f4ee]"
-            }`}
-          >
-            {blurForRecall ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-            {blurForRecall ? "Reveal" : "Hide"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowImporter((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#171412] px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-[#2d2723]"
-          >
-            {showImporter ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-            {showImporter ? "Close" : "Upload PDF / Notes"}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onToggleBlur}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+            blurForRecall
+              ? "border-[#e05a1f] bg-[#fff0e8] text-[#b84210] shadow-xs"
+              : "border-[#e4dcd0] bg-white text-[#524a42] hover:bg-[#f7f4ee]"
+          }`}
+        >
+          {blurForRecall ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+          {blurForRecall ? "Reveal" : "Hide"}
+        </button>
       </div>
-
-      {/* Drag & Drop Importer Drawer */}
-      {showImporter && (
-        <div className="animate-fade-up border-b border-[#efe8de] bg-[#fbf8f3] p-5">
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(true);
-            }}
-            onDragLeave={() => setDragOver(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              const file = e.dataTransfer.files?.[0];
-              if (file) void handleFileUpload(file);
-            }}
-            onClick={() => fileInputRef.current?.click()}
-            className={`cursor-pointer rounded-2xl border-2 border-dashed p-5 text-center transition ${
-              dragOver
-                ? "border-[#e05a1f] bg-[#fff2eb]"
-                : "border-[#dcd2c5] bg-white hover:border-[#e05a1f]/70 hover:bg-[#fffaf6]"
-            }`}
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) void handleFileUpload(file);
-              }}
-            />
-            <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-[#fff0e8] text-[#e05a1f]">
-              <FileUp className="h-5 w-5" />
-            </div>
-            <p className="text-sm font-semibold text-[#171412]">
-              Drop a PDF, textbook photo, or handwritten note here
-            </p>
-            <p className="mt-1 text-xs text-[#6e6459]">
-              Digital PDFs extract <span className="font-semibold text-emerald-700">free (₹0)</span> locally · Scanned pages slice to your range (max 3 pages)
-            </p>
-          </div>
-
-          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-            <input
-              type="text"
-              placeholder="Chapter title (e.g. Monetary Policy)"
-              value={importTitle}
-              onChange={(e) => setImportTitle(e.target.value)}
-              className="rounded-xl border border-[#dfd7cb] bg-white px-3 py-2 text-xs outline-none focus:border-[#e05a1f]"
-            />
-            <input
-              type="text"
-              placeholder="Subject / Exam (e.g. UPSC Polity)"
-              value={importSubject}
-              onChange={(e) => setImportSubject(e.target.value)}
-              className="rounded-xl border border-[#dfd7cb] bg-white px-3 py-2 text-xs outline-none focus:border-[#e05a1f]"
-            />
-            <select
-              value={importLang}
-              onChange={(e) => setImportLang(e.target.value as LanguageCode)}
-              className="rounded-xl border border-[#dfd7cb] bg-white px-3 py-2 text-xs outline-none focus:border-[#e05a1f]"
-            >
-              {SUPPORTED_LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  Source: {l.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="mt-2.5 flex flex-wrap items-center gap-2.5 rounded-xl border border-[#e5ddd1] bg-white px-3 py-2 text-xs">
-            <span className="inline-flex items-center gap-1 font-semibold text-[#524a42]">
-              <FileText className="h-3.5 w-3.5 text-[#e05a1f]" />
-              Pages:
-            </span>
-            <input
-              type="number"
-              min={1}
-              value={startPage}
-              onChange={(e) => setStartPage(Math.max(1, Number(e.target.value) || 1))}
-              className="w-14 rounded-lg border border-[#dfd7cb] px-2 py-1 text-center font-mono text-xs outline-none focus:border-[#e05a1f]"
-            />
-            <span className="text-[#8a7f73]">to</span>
-            <input
-              type="number"
-              min={startPage}
-              value={endPage}
-              onChange={(e) => setEndPage(Math.max(startPage, Number(e.target.value) || startPage))}
-              className="w-14 rounded-lg border border-[#dfd7cb] px-2 py-1 text-center font-mono text-xs outline-none focus:border-[#e05a1f]"
-            />
-            <select
-              value={ocrMode}
-              onChange={(e) => setOcrMode(e.target.value as "auto" | "force-ocr")}
-              className="ml-auto rounded-lg border border-[#dfd7cb] bg-[#f7f4ee] px-2.5 py-1 text-xs outline-none focus:border-[#e05a1f]"
-            >
-              <option value="auto">Smart Mode (Free local PDF first · ₹0)</option>
-              <option value="force-ocr">Force Document AI OCR (max 3p)</option>
-            </select>
-          </div>
-
-          <textarea
-            rows={4}
-            placeholder="Or paste any chapter text here—then click Save & Build Study Pack..."
-            value={importText}
-            onChange={(e) => setImportText(e.target.value)}
-            className="mt-2.5 w-full rounded-xl border border-[#dfd7cb] bg-white p-3 text-xs leading-relaxed outline-none focus:border-[#e05a1f]"
-          />
-
-          {parseStatus && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#b84210]">
-              {importing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {parseStatus}
-            </p>
-          )}
-          {importError && <p className="mt-2 text-xs font-semibold text-red-600">{importError}</p>}
-
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              disabled={importing}
-              onClick={() => void handleSaveChapter()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#e05a1f] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#c84d17] disabled:opacity-60"
-            >
-              {importing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="h-3.5 w-3.5" />
-              )}
-              Save & Build Study Pack (Cards + Takeaways)
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Mode Switch + Bhasha-Bridge Controls */}
       <div className="space-y-2.5 border-b border-[#efe8de] bg-[#faf7f2] px-5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Guided Breakdown vs Full Passage Switch */}
           <div className="inline-flex rounded-xl bg-white p-0.5 ring-1 ring-[#e4dcd0]">
             <button
               type="button"
@@ -869,30 +536,30 @@ export function ReaderPanel({
             />
           ) : readerView === "guided" ? (
             <div className="max-h-[540px] space-y-4 overflow-y-auto pr-1">
-              {/* TL;DR Big Picture */}
+              {/* Chapter Summary Card */}
               <div className="rounded-2xl border border-[#f3d4c4] bg-gradient-to-br from-[#fff7f2] to-white p-4">
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
-                    Big Picture TL;DR
+                    Chapter Summary
                   </span>
                   <button
                     type="button"
                     onClick={() =>
                       void handleSpeak(
                         chapter.tldr || chapter.originalText.slice(0, 260),
-                        "tldr",
+                        "summary",
                         chapter.sourceLanguage
                       )
                     }
                     className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-0.5 text-[11px] font-semibold text-[#524a42] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f]"
                   >
                     <Volume2 className="h-3 w-3 text-[#e05a1f]" />
-                    {speakingIndex === "tldr" ? "Stop" : "Hear TL;DR"}
+                    {speakingIndex === "summary" ? "Stop" : "Hear Summary"}
                   </button>
                 </div>
                 <p className="font-serif text-[15px] font-semibold leading-relaxed text-[#171412]">
                   {chapter.tldr ||
-                    "Click 'Re-Analyze & Build Cards' above to summarize this chapter into bite-sized idea cards."}
+                    "Select a page range above and click 'Analyze Pages & Build Cards' to generate a clear chapter summary and concept breakdown."}
                 </p>
 
                 {/* Guided Progress Bar */}
