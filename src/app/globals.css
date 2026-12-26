@@ -1,41 +1,34 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-serif: "Palatino Linotype", "Book Antiqua", "Georgia", "Cambria", "Times New Roman", serif;
-  --font-sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+  --font-serif: "Fraunces", "Georgia", "Cambria", serif;
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
 }
 
 :root {
-  --bg-canvas: #f5efe6;
-  --bg-surface: #fffdf9;
-  --ink-primary: #1b1612;
-  --ink-muted: #6b5f54;
-  --border-warm: #e4d8c7;
-  --accent-saffron: #d9531e;
-  --accent-gold: #c9973b;
-  --accent-saffron-soft: #fff0e6;
+  --bg-canvas: #f6f5fb;
+  --bg-surface: #ffffff;
+  --ink-primary: #111226;
+  --ink-muted: #5d5f78;
+  --border-subtle: #e3e0f0;
+  --accent-coral: #ff5a2f;
+  --accent-violet: #5b4bff;
+  --accent-mint: #10b981;
 }
 
 body {
   background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(circle at 12% 4%, rgba(217, 83, 30, 0.08) 0%, transparent 40%),
-    radial-gradient(circle at 86% 6%, rgba(201, 151, 59, 0.09) 0%, transparent 38%),
-    radial-gradient(circle at 50% 95%, rgba(164, 117, 74, 0.07) 0%, transparent 45%),
-    repeating-linear-gradient(
-      0deg,
-      rgba(120, 96, 70, 0.014) 0px,
-      rgba(120, 96, 70, 0.014) 1px,
-      transparent 1px,
-      transparent 28px
-    );
+    radial-gradient(circle at 8% 0%, rgba(91, 75, 255, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 92% 6%, rgba(255, 90, 47, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.05) 0%, transparent 45%);
   color: var(--ink-primary);
   font-feature-settings: "kern" 1, "liga" 1;
 }
 
 /* =========================================================
-   Book Reading & Studying Animations
+   Dynamic Interactive Product & Book Animations
    ========================================================= */
 
 @keyframes pulseRing {
@@ -44,11 +37,11 @@ body {
     opacity: 0.72;
   }
   70% {
-    transform: scale(1.36);
+    transform: scale(1.38);
     opacity: 0;
   }
   100% {
-    transform: scale(1.36);
+    transform: scale(1.38);
     opacity: 0;
   }
 }
@@ -56,7 +49,7 @@ body {
 @keyframes fadeSlideUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -67,7 +60,7 @@ body {
 @keyframes bookOpenBloom {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.985);
+    transform: translateY(14px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -78,11 +71,40 @@ body {
 @keyframes cardDealIn {
   from {
     opacity: 0;
-    transform: translateY(18px) rotateX(6deg);
+    transform: translateY(18px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0) rotateX(0deg);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(0.6deg);
+  }
+}
+
+@keyframes floatDelayed {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+  }
+  50% {
+    transform: translateY(-6px) translateX(4px);
+  }
+}
+
+@keyframes auroraShift {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate(6%, -4%) scale(1.08);
+    opacity: 0.9;
   }
 }
 
@@ -110,8 +132,8 @@ body {
     opacity: 0.35;
   }
   50% {
-    transform: translateY(-14px) translateX(6px) scale(1.15);
-    opacity: 0.75;
+    transform: translateY(-14px) translateX(6px) scale(1.2);
+    opacity: 0.78;
   }
 }
 
@@ -124,32 +146,24 @@ body {
   }
 }
 
-@keyframes lampPulse {
-  0%, 100% {
-    opacity: 0.55;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.85;
-    transform: scale(1.06);
-  }
-}
-
 @keyframes flameFlicker {
   0%, 100% {
     transform: scale(1) rotate(-2deg);
   }
   50% {
-    transform: scale(1.09) rotate(3deg);
+    transform: scale(1.1) rotate(3deg);
   }
 }
 
-@keyframes shimmerSweep {
+@keyframes borderGlowSweep {
   0% {
-    transform: translateX(-120%) skewX(-18deg);
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
   }
   100% {
-    transform: translateX(220%) skewX(-18deg);
+    background-position: 0% 50%;
   }
 }
 
@@ -162,11 +176,23 @@ body {
 }
 
 .animate-book-bloom {
-  animation: bookOpenBloom 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: bookOpenBloom 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-card-deal {
-  animation: cardDealIn 0.48s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: cardDealIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.2s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: floatDelayed 6.4s ease-in-out infinite;
+}
+
+.animate-aurora {
+  animation: auroraShift 8s ease-in-out infinite;
 }
 
 .animate-ribbon-sway {
@@ -182,17 +208,23 @@ body {
   animation: bookBreath 3.8s ease-in-out infinite;
 }
 
-.animate-lamp-glow {
-  animation: lampPulse 5s ease-in-out infinite;
-}
-
 .animate-flame {
   animation: flameFlicker 2.2s ease-in-out infinite;
+}
+
+.animate-gradient-text {
+  background-size: 200% auto;
+  animation: borderGlowSweep 5.5s ease infinite;
 }
 
 .eq-bar {
   animation: eqDance 0.75s ease-in-out infinite;
   transform-origin: bottom;
+}
+
+.hero-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 .cover-sheen::after {
@@ -202,11 +234,11 @@ body {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 250, 235, 0.18),
+    rgba(255, 255, 255, 0.2),
     transparent
   );
   transform: translateX(-120%) skewX(-18deg);
-  transition: transform 0.75s ease;
+  transition: transform 0.72s ease;
   pointer-events: none;
 }
 
@@ -217,38 +249,26 @@ body {
 /* 3D Hardcover Shelf Depth & Page Block */
 .book-volume-3d {
   box-shadow:
-    6px 10px 22px -6px rgba(20, 14, 10, 0.46),
-    inset -3px 0 8px rgba(0, 0, 0, 0.25),
-    inset 1px 0 0 rgba(255, 255, 255, 0.16);
+    8px 14px 28px -8px rgba(17, 18, 38, 0.36),
+    inset -3px 0 8px rgba(0, 0, 0, 0.22),
+    inset 1px 0 0 rgba(255, 255, 255, 0.22);
 }
 
 .book-volume-3d:hover {
   box-shadow:
-    12px 20px 34px -8px rgba(20, 14, 10, 0.56),
-    inset -3px 0 8px rgba(0, 0, 0, 0.22),
-    inset 1px 0 0 rgba(255, 255, 255, 0.22);
+    14px 24px 40px -10px rgba(91, 75, 255, 0.32),
+    inset -3px 0 8px rgba(0, 0, 0, 0.18),
+    inset 1px 0 0 rgba(255, 255, 255, 0.3);
 }
 
 .book-pages-edge {
   background: repeating-linear-gradient(
     to right,
-    #f6efe2 0px,
-    #f6efe2 1.5px,
-    #dfd3c0 1.5px,
-    #dfd3c0 3px
+    #f9f7fc 0px,
+    #f9f7fc 1.5px,
+    #dedbe9 1.5px,
+    #dedbe9 3px
   );
-}
-
-.wood-shelf-ledge {
-  background: linear-gradient(
-    180deg,
-    #b7895e 0%,
-    #92663f 34%,
-    #6c4829 100%
-  );
-  box-shadow:
-    0 12px 22px -8px rgba(27, 19, 12, 0.48),
-    inset 0 1px 0 rgba(255, 232, 200, 0.35);
 }
 
 /* 3D Flip Card utilities */
@@ -277,30 +297,30 @@ body {
 @keyframes pageFlipForward {
   0% {
     transform: rotateY(0deg);
-    box-shadow: -8px 0 24px rgba(23, 20, 18, 0.16);
+    box-shadow: -8px 0 24px rgba(17, 18, 38, 0.16);
   }
   45% {
     transform: rotateY(-88deg);
-    box-shadow: -24px 10px 44px rgba(23, 20, 18, 0.3);
+    box-shadow: -24px 10px 44px rgba(17, 18, 38, 0.28);
   }
   100% {
     transform: rotateY(-180deg);
-    box-shadow: 4px 0 12px rgba(23, 20, 18, 0.08);
+    box-shadow: 4px 0 12px rgba(17, 18, 38, 0.08);
   }
 }
 
 @keyframes pageFlipBackward {
   0% {
     transform: rotateY(0deg);
-    box-shadow: 8px 0 24px rgba(23, 20, 18, 0.16);
+    box-shadow: 8px 0 24px rgba(17, 18, 38, 0.16);
   }
   45% {
     transform: rotateY(88deg);
-    box-shadow: 24px 10px 44px rgba(23, 20, 18, 0.3);
+    box-shadow: 24px 10px 44px rgba(17, 18, 38, 0.28);
   }
   100% {
     transform: rotateY(180deg);
-    box-shadow: -4px 0 12px rgba(23, 20, 18, 0.08);
+    box-shadow: -4px 0 12px rgba(17, 18, 38, 0.08);
   }
 }
 
@@ -319,8 +339,8 @@ body {
 .book-gutter-left {
   background-image: linear-gradient(
     to left,
-    rgba(23, 20, 18, 0.09) 0%,
-    rgba(23, 20, 18, 0.028) 5%,
+    rgba(17, 18, 38, 0.08) 0%,
+    rgba(17, 18, 38, 0.025) 5%,
     transparent 15%
   );
 }
@@ -328,8 +348,8 @@ body {
 .book-gutter-right {
   background-image: linear-gradient(
     to right,
-    rgba(23, 20, 18, 0.09) 0%,
-    rgba(23, 20, 18, 0.028) 5%,
+    rgba(17, 18, 38, 0.08) 0%,
+    rgba(17, 18, 38, 0.025) 5%,
     transparent 15%
   );
 }
@@ -337,8 +357,8 @@ body {
 .book-gutter-left-dark {
   background-image: linear-gradient(
     to left,
-    rgba(0, 0, 0, 0.35) 0%,
-    rgba(0, 0, 0, 0.1) 5%,
+    rgba(0, 0, 0, 0.4) 0%,
+    rgba(0, 0, 0, 0.12) 5%,
     transparent 16%
   );
 }
@@ -346,19 +366,22 @@ body {
 .book-gutter-right-dark {
   background-image: linear-gradient(
     to right,
-    rgba(0, 0, 0, 0.35) 0%,
-    rgba(0, 0, 0, 0.1) 5%,
+    rgba(0, 0, 0, 0.4) 0%,
+    rgba(0, 0, 0, 0.12) 5%,
     transparent 16%
   );
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-delayed,
+  .animate-aurora,
   .animate-ribbon-sway,
   .animate-mote,
   .animate-book-breath,
-  .animate-lamp-glow,
   .animate-flame,
-  .animate-pulse-ring {
+  .animate-pulse-ring,
+  .animate-gradient-text {
     animation: none !important;
   }
 }
@@ -374,10 +397,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d5c7b4;
+  background: #cdc9df;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #baaa93;
+  background: #aba4c7;
 }

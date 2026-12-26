@@ -225,8 +225,8 @@ export function CommuteDeck({
                       <div
                         className={`backface-hidden cover-sheen absolute inset-0 flex flex-col justify-between rounded-2xl border p-4 shadow-xs ${
                           isActive
-                            ? "border-[#e05a1f] bg-[#fff8f3] ring-2 ring-[#fde2d4]"
-                            : "border-[#dfd2c0] bg-gradient-to-br from-[#fffdf8] to-[#faf4ea] hover:border-[#d3c2ac]"
+                            ? "border-[#5b4bff] bg-[#f7f6ff] ring-2 ring-[#e2dfff]"
+                            : "border-[#dcd8ee] bg-gradient-to-br from-white to-[#f6f5fc] hover:border-[#b7b0e5]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">

@@ -296,11 +296,11 @@ export function ReaderPanel({
   const readingLang = activeTranslatedText ? targetLanguage : chapter.sourceLanguage;
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-[26px] border border-[#dfd2c0] bg-[#fffdf9] shadow-[0_14px_40px_-18px_rgba(32,21,12,0.14)]">
+    <section className="flex flex-col overflow-hidden rounded-[28px] border border-[#e3e0f0] bg-white shadow-[0_16px_45px_-20px_rgba(17,18,38,0.14)]">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ece1d2] bg-gradient-to-r from-[#fff9f1] via-[#fffdf9] to-[#f9f3ea] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ece9f6] bg-gradient-to-r from-[#f8f7ff] via-white to-[#fff6f2] px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="animate-book-breath flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8c3111] via-[#d9531e] to-[#e98c38] text-white shadow-sm ring-1 ring-[#f6d0a4]/40">
+          <div className="animate-book-breath flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#5b4bff] to-[#ff5a2f] text-white shadow-sm ring-1 ring-white/40">
             <BookOpen className="h-5 w-5" />
           </div>
           <div>

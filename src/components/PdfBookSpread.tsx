@@ -177,14 +177,14 @@ export function PdfBookSpread({
 
   const paperTone =
     lighting === "sepia"
-      ? "bg-[#f3e6ce] border-[#d6c2a2]"
+      ? "bg-[#f4ebd8] border-[#d8c7ab]"
       : lighting === "evening"
-        ? "bg-[#211b17] border-[#3d3128] text-[#e8dfd2]"
-        : "bg-[#fdfaf2] border-[#d6cbbd]";
+        ? "bg-[#16172c] border-[#2f3054] text-[#e6e7f7]"
+        : "bg-[#fffefb] border-[#dedbef]";
 
   return (
     <div className="book-perspective animate-book-bloom relative mx-auto max-w-[1160px]">
-      <div className="relative rounded-[30px] bg-gradient-to-b from-[#3d2b20] via-[#2c1f17] to-[#1e140f] p-3.5 shadow-[0_28px_65px_-14px_rgba(23,16,11,0.52)] ring-1 ring-[#c9973b]/25 sm:p-5">
+      <div className="relative rounded-[30px] bg-gradient-to-b from-[#1a1b38] via-[#13142b] to-[#0c0d1c] p-3.5 shadow-[0_28px_65px_-14px_rgba(17,18,38,0.52)] ring-1 ring-white/15 sm:p-5">
         {/* Stacked Page Edges Left & Right */}
         <div className="book-pages-edge pointer-events-none absolute inset-y-6 left-2 hidden w-2 rounded-l-md opacity-85 sm:block" />
         <div className="book-pages-edge pointer-events-none absolute inset-y-6 right-2 hidden w-2 rounded-r-md opacity-85 sm:block" />
@@ -195,8 +195,8 @@ export function PdfBookSpread({
             className="animate-ribbon-sway pointer-events-none absolute top-0 left-1/2 z-30 hidden -translate-x-1/2 md:flex flex-col items-center"
             title={`${progressPct}% read`}
           >
-            <div className="h-10 w-4 rounded-b-sm bg-gradient-to-b from-[#a6221b] via-[#c62c22] to-[#8f1812] shadow-md ring-1 ring-[#f2b880]/40" />
-            <div className="h-0 w-0 border-x-[8px] border-t-[6px] border-x-transparent border-t-[#8f1812]" />
+            <div className="h-10 w-4 rounded-b-sm bg-gradient-to-b from-[#ff5a2f] via-[#e13f18] to-[#b91c1c] shadow-md ring-1 ring-white/35" />
+            <div className="h-0 w-0 border-x-[8px] border-t-[6px] border-x-transparent border-t-[#b91c1c]" />
           </div>
         )}
 

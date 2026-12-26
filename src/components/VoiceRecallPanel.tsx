@@ -374,7 +374,7 @@ export function VoiceRecallPanel({
             </button>
           </div>
         )}
-        <div className="rounded-2xl border border-[#e8dccb] bg-gradient-to-br from-[#fcf8f0] via-[#fffdf9] to-[#fff3e8]/75 p-4 shadow-2xs">
+        <div className="rounded-2xl border border-[#e3e0f0] bg-gradient-to-br from-[#f8f7ff] via-white to-[#fff5f0] p-4 shadow-2xs">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
             <div className="flex items-center gap-4">
               {/* Tactile Pulsing Mic Orb */}
@@ -389,7 +389,7 @@ export function VoiceRecallPanel({
                   className={`relative z-10 flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white shadow-md transition active:scale-95 ${
                     recording
                       ? "bg-red-600 ring-4 ring-red-200"
-                      : "bg-gradient-to-br from-[#e05a1f] to-[#f07d38] hover:brightness-105"
+                      : "bg-gradient-to-br from-[#ff5a2f] to-[#ff7d47] hover:brightness-105"
                   } disabled:opacity-60`}
                 >
                   {recording ? (
@@ -438,7 +438,7 @@ export function VoiceRecallPanel({
               type="button"
               disabled={grading || transcribing || !transcript.trim()}
               onClick={() => void handleGrade()}
-              className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#171412] px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-[#2d2723] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+              className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#111226] to-[#282952] px-5 py-3 text-xs font-bold text-white shadow-sm transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
             >
               {grading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

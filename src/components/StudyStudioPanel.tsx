@@ -182,9 +182,9 @@ export function StudyStudioPanel({
   const chapterTheme = getGenreTheme(chapter.genre);
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-[26px] border border-[#dfd2c0] bg-[#fffdf9] shadow-[0_14px_40px_-18px_rgba(32,21,12,0.14)]">
+    <div className="flex flex-col overflow-hidden rounded-[28px] border border-[#e3e0f0] bg-white shadow-[0_16px_45px_-20px_rgba(17,18,38,0.14)]">
       {/* Studio Tab Header */}
-      <div className="border-b border-[#ece1d2] bg-gradient-to-r from-[#fff9f1] via-[#fffdf9] to-[#f9f3ea] px-4 py-3.5 sm:px-5">
+      <div className="border-b border-[#ece9f6] bg-gradient-to-r from-[#f8f7ff] via-white to-[#fff6f2] px-4 py-3.5 sm:px-5">
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
@@ -201,17 +201,17 @@ export function StudyStudioPanel({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#f5f0e8] p-1 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#f3f2fa] p-1 sm:grid-cols-4">
           <button
             type="button"
             onClick={() => setActiveTab("cards")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
               activeTab === "cards"
-                ? "bg-[#171412] text-white shadow-xs"
-                : "text-[#5c534a] hover:text-[#171412]"
+                ? "bg-[#111226] text-white shadow-xs"
+                : "text-[#5d5f78] hover:text-[#111226]"
             }`}
           >
-            <Layers className="h-3.5 w-3.5 text-[#ff8b52]" />
+            <Layers className="h-3.5 w-3.5 text-[#ff7a45]" />
             Cards ({displayCards.length})
           </button>
 
@@ -220,11 +220,11 @@ export function StudyStudioPanel({
             onClick={() => setActiveTab("takeaways")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
               activeTab === "takeaways"
-                ? "bg-[#171412] text-white shadow-xs"
-                : "text-[#5c534a] hover:text-[#171412]"
+                ? "bg-[#111226] text-white shadow-xs"
+                : "text-[#5d5f78] hover:text-[#111226]"
             }`}
           >
-            <BookmarkCheck className="h-3.5 w-3.5 text-[#ff8b52]" />
+            <BookmarkCheck className="h-3.5 w-3.5 text-[#a78bfa]" />
             Takeaways ({takeaways.length})
           </button>
 
@@ -233,11 +233,11 @@ export function StudyStudioPanel({
             onClick={() => setActiveTab("voice")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
               activeTab === "voice"
-                ? "bg-[#171412] text-white shadow-xs"
-                : "text-[#5c534a] hover:text-[#171412]"
+                ? "bg-[#111226] text-white shadow-xs"
+                : "text-[#5d5f78] hover:text-[#111226]"
             }`}
           >
-            <Mic className="h-3.5 w-3.5 text-[#ff8b52]" />
+            <Mic className="h-3.5 w-3.5 text-[#ff7a45]" />
             Voice Test
           </button>
 
@@ -246,11 +246,11 @@ export function StudyStudioPanel({
             onClick={() => setActiveTab("commute")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
               activeTab === "commute"
-                ? "bg-[#171412] text-white shadow-xs"
-                : "text-[#5c534a] hover:text-[#171412]"
+                ? "bg-[#111226] text-white shadow-xs"
+                : "text-[#5d5f78] hover:text-[#111226]"
             }`}
           >
-            <Headphones className="h-3.5 w-3.5 text-[#ff8b52]" />
+            <Headphones className="h-3.5 w-3.5 text-[#a78bfa]" />
             Audio ({dueCount})
           </button>
         </div>
@@ -345,8 +345,8 @@ export function StudyStudioPanel({
                       }`}
                     >
                       {/* Front */}
-                      <div className="backface-hidden cover-sheen absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#dfd2c0] bg-gradient-to-br from-[#fffdf8] via-[#fcf7ee] to-[#fff2e6]/70 p-6 shadow-[0_12px_28px_-14px_rgba(27,22,18,0.2)]">
-                        <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#d9531e]/35 to-transparent" />
+                      <div className="backface-hidden cover-sheen absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#dcd8ee] bg-gradient-to-br from-[#ffffff] via-[#f8f7ff] to-[#fff4ef]/75 p-6 shadow-[0_14px_32px_-16px_rgba(91,75,255,0.25)]">
+                        <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#5b4bff]/45 to-transparent" />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
