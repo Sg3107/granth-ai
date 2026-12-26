@@ -610,9 +610,16 @@ export function StudyStudioPanel({
                           <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#171412] font-mono text-[11px] font-bold text-white">
                             {idx + 1}
                           </span>
-                          <h3 className="font-serif text-base font-bold leading-snug text-[#171412]">
-                            {item.point}
-                          </h3>
+                          <div>
+                            {item.sourcePages && (
+                              <span className="mb-1 inline-block rounded-full bg-[#f4efe7] px-2 py-0.5 font-mono text-[10px] font-bold text-[#665e56]">
+                                {item.sourcePages}
+                              </span>
+                            )}
+                            <h3 className="font-serif text-base font-bold leading-snug text-[#171412]">
+                              {item.point}
+                            </h3>
+                          </div>
                         </div>
 
                         <button
@@ -631,9 +638,14 @@ export function StudyStudioPanel({
                         </button>
                       </div>
 
-                      <p className="mt-2 pl-8 text-xs leading-relaxed text-[#3d3630]">
-                        {item.whyItMatters}
-                      </p>
+                      <div className={`mt-2.5 ml-8 rounded-xl border p-3 ${chapterTheme.box}`}>
+                        <p
+                          className={`mb-0.5 text-[10px] font-bold uppercase tracking-wider ${chapterTheme.accentText}`}
+                        >
+                          Explanation &amp; Relevance
+                        </p>
+                        <p className="text-xs leading-relaxed">{item.whyItMatters}</p>
+                      </div>
 
                       <div className="mt-2.5 ml-8 flex items-center gap-2 rounded-xl border border-[#f3d4c4] bg-[#fff5ee] px-3 py-1.5 text-xs font-semibold text-[#9a3412]">
                         <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[#e05a1f]" />

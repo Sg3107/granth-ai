@@ -25,6 +25,7 @@ interface StudyPackResponse {
     point: string;
     whyItMatters: string;
     rememberCue: string;
+    sourcePages?: string;
   }>;
 }
 
@@ -49,13 +50,14 @@ function buildHeuristicStudyPack(text: string, titleHint?: string): {
             ? "Economics & Policy"
             : "General Non-Fiction";
 
-  const sentences = text
+  const cleanText = text.replace(/\[Page\s+\d+\]/g, "").trim();
+  const sentences = cleanText
     .split(/(?<=[.!?])\s+/)
     .map((s) => s.trim())
-    .filter((s) => s.length > 25);
+    .filter((s) => s.length > 30);
 
   const picked = sentences.slice(0, 3);
-  const concepts: ConceptNode[] = (picked.length > 0 ? picked : [text.slice(0, 140)]).map(
+  const concepts: ConceptNode[] = (picked.length > 0 ? picked : [cleanText.slice(0, 160)]).map(
     (s, idx) => {
       const words = s
         .replace(/[^a-zA-Z0-9\s]/g, " ")
@@ -66,49 +68,49 @@ function buildHeuristicStudyPack(text: string, titleHint?: string): {
       return {
         id: `c${idx + 1}`,
         title: conceptTitle,
-        summary: s.slice(0, 170),
-        analogy: `Think of "${conceptTitle}" as the building block that connects the cause to its outcome in this passage.`,
+        summary: s.slice(0, 180),
+        analogy: `Connects directly to the main point in this ${genre} section.`,
         keyTerms: words,
       };
     }
   );
 
   const starterFlashcards: GeneratedFlashcardDraft[] = concepts.map((c) => ({
-    front: `Explain "${c.title}" based on what you learned in this section.`,
+    front: `What is the key idea behind "${c.title}" in this passage?`,
     back: c.summary,
     genre,
     conceptTag: c.title,
-    explanation: `In the context of ${genre}, ${c.summary} Understanding this idea helps connect how the passage builds its core argument rather than memorizing isolated terms.`,
-    memoryHook: c.keyTerms.length > 0 ? `Keywords: ${c.keyTerms.join(" · ")}` : c.title,
+    explanation: `In ${genre}, this passage explains: ${c.summary}`,
+    memoryHook: `Focus on how ${c.title} drives the main takeaway.`,
   }));
 
   const keyTakeaways: KeyTakeaway[] = concepts.map((c, idx) => ({
     id: `k${idx + 1}`,
-    point: `${c.title}: ${c.summary}`,
-    whyItMatters: `Core ${genre} takeaway from these pages—connects the main argument to its practical consequence.`,
-    rememberCue: c.keyTerms.length > 0 ? `Remember: ${c.keyTerms.join(" · ")}` : `Remember: ${c.title}`,
+    point: c.summary,
+    whyItMatters: `Demo/offline fallback summary for ${genre}. Add active Sarvam API credits for full AI-synthesized explanations across all pages.`,
+    rememberCue: `Key idea #${idx + 1}: ${c.title}`,
   }));
 
   return {
-    title: titleHint?.trim() || "Custom Study Chapter",
+    title: titleHint?.trim() || "Study Selection",
     genre,
-    tldr: sentences[0]?.slice(0, 180) || text.slice(0, 180),
+    tldr: sentences[0]?.slice(0, 200) || cleanText.slice(0, 200),
     concepts,
     commonMisconception:
-      "Confusing surface definitions with the underlying cause-and-effect mechanism.",
+      "Confusing surface examples with the core idea presented in the pages.",
     starterFlashcards,
     keyTakeaways,
   };
 }
 
-function samplePassageForAnalysis(text: string, maxChars = 5500): string {
+function samplePassageForAnalysis(text: string, maxChars = 10000): string {
   if (text.length <= maxChars) return text;
   const third = Math.floor(maxChars / 3);
   const start = text.slice(0, third);
   const midStart = Math.floor((text.length - third) / 2);
   const middle = text.slice(midStart, midStart + third);
   const end = text.slice(text.length - third);
-  return `${start}\n\n[...]\n\n${middle}\n\n[...]\n\n${end}`;
+  return `${start}\n\n[...middle pages excerpt...]\n\n${middle}\n\n[...later pages excerpt...]\n\n${end}`;
 }
 
 export async function POST(req: Request) {
@@ -131,63 +133,66 @@ export async function POST(req: Request) {
       });
     }
 
-    const prompt = `First identify the exact genre/domain of this book passage (e.g., "Philosophy & Ethics", "Natural Science", "Law & Governance", "History & Society", "Economics & Policy", "Literature", "Computer Science", "Psychology & Self-Growth").
-Then turn this passage into an engaging, genre-authentic active-recall study pack.
-CRITICAL: For EVERY flashcard, write a proper, thoughtful "explanation" (2-3 crisp sentences) strictly relevant to the passage's topic and genre:
-- If Philosophy/Spirituality: explain the philosophical argument, core insight about human life/ethics, and why the thinker argues this.
-- If Science/Engineering: explain the step-by-step physical/chemical/biological/logical mechanism and why it happens.
-- If Law/Civics/Economics/History: explain the rationale, precedent/incentive loop, and real-world impact.
-- If Literature/Psychology: explain the deeper motive, narrative theme, or behavioral principle.
+    const passage = samplePassageForAnalysis(text, 10000);
+    const prompt = `Carefully read the exact book pages below (${body.title ?? "Study Section"}).
+First detect the book's exact genre/domain (e.g., "Philosophy & Ethics", "Natural Science", "Law & Governance", "History & Society", "Economics & Policy", "Literature & Narrative", "Computer Science", "Psychology & Self-Growth").
 
-Return ONLY valid JSON matching this exact schema:
+Then produce a crystal-clear, genuinely helpful Study Pack grounded ONLY in what these specific pages actually teach:
+1. "tldr": 1-2 crisp sentences capturing the central message across all these pages.
+2. "concepts": 3 core concepts taught in these pages, each with a clear "summary", an authentic everyday "analogy", and "keyTerms".
+3. "starterFlashcards": 3 flashcards where EVERY "explanation" (2-3 clear sentences) genuinely explains *why/how* the concept works in the lens of the detected genre (mechanism for Science, philosophical argument/meaning for Philosophy, rationale & real-world effect for Law/Economics, thematic motive for Literature).
+4. "keyTakeaways": 3 to 4 of the MOST IMPORTANT THINGS LEARNED from across these pages so a reader walks away with complete clarity (never vague, never confusing, never just keyword lists):
+   - "point": A clear, plain-English statement of the lesson learned (1-2 sentences, specific to these pages).
+   - "whyItMatters": A thorough, crystal-clear explanation (2-3 sentences) of what it means, how the text supports it, and why it matters in this book's domain.
+   - "rememberCue": A memorable 1-sentence intuition or contrast (e.g., "Think of X like Y..." or "Notice the difference between A and B...").
+   - "sourcePages": Which page(s) in the excerpt this comes from if [Page N] markers are present (e.g., "Page 1" or "Pages 2–3").
+
+Return ONLY valid JSON matching this schema:
 {
-  "title": "concise chapter title",
+  "title": "concise section title",
   "genre": "detected genre/domain",
-  "tldr": "1 punchy sentence capturing the big picture",
+  "tldr": "...",
   "concepts": [
-    {
-      "title": "short concept name",
-      "summary": "1-sentence core truth",
-      "analogy": "1 simple everyday analogy matching the book's domain",
-      "keyTerms": ["term1", "term2", "term3"]
-    }
+    { "title": "...", "summary": "...", "analogy": "...", "keyTerms": ["..."] }
   ],
-  "commonMisconception": "1-sentence common trap learners fall into",
+  "commonMisconception": "1-sentence common trap readers fall into on this topic",
   "starterFlashcards": [
     {
-      "front": "crisp recall question",
-      "back": "clear concise direct answer",
-      "conceptTag": "matching concept name",
+      "front": "clear recall question",
+      "back": "direct concise answer",
+      "conceptTag": "matching concept title",
       "genre": "detected genre/domain",
-      "explanation": "2-3 sentence genre-tailored explanation of the concept learned from this passage",
-      "memoryHook": "short memorable hook"
+      "explanation": "2-3 sentence genre-relevant explanation",
+      "memoryHook": "concise memorable hook"
     }
   ],
   "keyTakeaways": [
     {
-      "point": "1 clear, memorable thing learned from across these pages",
-      "whyItMatters": "1-sentence genre-appropriate reason why this insight matters or how it works",
-      "rememberCue": "short 'Remember: ...' anchor phrase"
+      "point": "...",
+      "whyItMatters": "...",
+      "rememberCue": "...",
+      "sourcePages": "Pages 1–2"
     }
   ]
 }
-Include 3 concepts, 3 starterFlashcards, and 3-4 keyTakeaways covering the most important things learned across all pages provided.
 
-Passage:
-${samplePassageForAnalysis(text, 5500)}`;
+Book Pages:
+${passage}`;
 
     const llm = await chatWithSarvam105B({
       model: "sarvam-105b",
       messages: [
         {
           role: "system",
-          content: "You are a brilliant, genre-versatile educator who crafts deeply relevant explanations tailored to each book's field (science, philosophy, law, history, economics). Output valid JSON only.",
+          content:
+            "You are a master educator and domain expert. Read the provided book pages carefully and output rich, unambiguous, deeply explanatory JSON tailored to the book's exact genre. Output valid JSON only.",
         },
         { role: "user", content: prompt },
       ],
-      maxTokens: 950,
+      maxTokens: 2200,
       temperature: 0.25,
       reasoningEffort: "none",
+      jsonMode: true,
     }).catch((err) => {
       if (isInsufficientCreditsError(err)) return null;
       throw err;
@@ -202,10 +207,15 @@ ${samplePassageForAnalysis(text, 5500)}`;
     }
 
     const parsed = safeParseJson<StudyPackResponse>(llm.content);
+    if (!parsed) {
+      throw new Error("Sarvam 105B returned an incomplete response. Please try analyzing slightly fewer pages.");
+    }
+
     const fallback = buildHeuristicStudyPack(text, body.title);
+    const resolvedGenre = parsed.genre || fallback.genre;
 
     const concepts: ConceptNode[] =
-      parsed?.concepts && parsed.concepts.length > 0
+      parsed.concepts && parsed.concepts.length > 0
         ? parsed.concepts.slice(0, 4).map((c, i) => ({
             id: `c${i + 1}`,
             title: c.title,
@@ -215,29 +225,26 @@ ${samplePassageForAnalysis(text, 5500)}`;
           }))
         : fallback.concepts;
 
-    const resolvedGenre = parsed?.genre || fallback.genre;
     const starterFlashcards: GeneratedFlashcardDraft[] =
-      parsed?.starterFlashcards && parsed.starterFlashcards.length > 0
+      parsed.starterFlashcards && parsed.starterFlashcards.length > 0
         ? parsed.starterFlashcards.slice(0, 4).map((fc, idx) => ({
             front: fc.front,
             back: fc.back,
             genre: fc.genre || resolvedGenre,
             conceptTag: fc.conceptTag || concepts[idx]?.title || "Key Concept",
-            explanation:
-              fc.explanation ||
-              concepts[idx]?.summary ||
-              "Review how this idea fits into the core thesis of the passage.",
-            memoryHook: fc.memoryHook,
+            explanation: fc.explanation || concepts[idx]?.summary || fc.back,
+            memoryHook: fc.memoryHook || concepts[idx]?.title || "",
           }))
         : fallback.starterFlashcards;
 
     const keyTakeaways: KeyTakeaway[] =
-      parsed?.keyTakeaways && parsed.keyTakeaways.length > 0
+      parsed.keyTakeaways && parsed.keyTakeaways.length > 0
         ? parsed.keyTakeaways.slice(0, 5).map((k, i) => ({
             id: `k${i + 1}`,
             point: k.point,
-            whyItMatters: k.whyItMatters || "Key insight synthesized from the analyzed pages.",
-            rememberCue: k.rememberCue || `Remember: ${concepts[i]?.title ?? "Core takeaway"}`,
+            whyItMatters: k.whyItMatters,
+            rememberCue: k.rememberCue,
+            sourcePages: k.sourcePages,
           }))
         : fallback.keyTakeaways;
 
@@ -246,11 +253,11 @@ ${samplePassageForAnalysis(text, 5500)}`;
     const costInr = (inTok * 10 + outTok * 25) / 1_000_000;
 
     return NextResponse.json({
-      title: body.title?.trim() || parsed?.title || fallback.title,
+      title: body.title?.trim() || parsed.title || fallback.title,
       genre: resolvedGenre,
-      tldr: parsed?.tldr || fallback.tldr,
+      tldr: parsed.tldr || fallback.tldr,
       concepts,
-      commonMisconception: parsed?.commonMisconception || fallback.commonMisconception,
+      commonMisconception: parsed.commonMisconception || fallback.commonMisconception,
       starterFlashcards,
       keyTakeaways,
       telemetry: createTelemetry("Study Pack Build", "sarvam-105b", startedAt, costInr, "live"),

@@ -362,14 +362,20 @@ export function BookReaderView({
       return;
     }
 
-    const selectedText = bookPages
-      .slice(safeFrom - 1, safeTo)
-      .filter(Boolean)
-      .join("\n\n")
-      .trim();
+    const rawSlice = bookPages.slice(safeFrom - 1, safeTo);
+    const cleanedPages = rawSlice
+      .map((pageTxt, offset) => {
+        const cleaned = pageTxt.replace(/\[Page \d+ contains no selectable text\]/gi, "").trim();
+        return cleaned ? `[Page ${safeFrom + offset}]\n${cleaned}` : "";
+      })
+      .filter(Boolean);
+
+    const selectedText = cleanedPages.join("\n\n").trim();
 
     if (selectedText.length < 30) {
-      onOpenStudyStudio(activeBook.id);
+      alert(
+        `Pages ${safeFrom}–${safeTo} appear to be scanned images without selectable text. To analyze scanned pages, re-import that 1–3 page range with "OCR (max 3p)" enabled in the Importer.`
+      );
       return;
     }
 

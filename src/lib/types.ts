@@ -46,6 +46,7 @@ export interface KeyTakeaway {
   point: string;
   whyItMatters: string;
   rememberCue: string;
+  sourcePages?: string;
 }
 
 export interface GeneratedFlashcardDraft {

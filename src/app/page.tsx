@@ -123,7 +123,12 @@ export default function HomePage() {
       nextReviewAt: Date.now() - 1000,
       lastMasteryProb: 0.7,
     }));
-    handleSaveFlashcards(scheduled);
+    setFlashcards((prev) => {
+      const others = prev.filter((c) => c.chapterId !== chap.id);
+      const next = [...scheduled, ...others].slice(0, 80);
+      void saveCardsToIdb(next);
+      return next;
+    });
   };
 
   const handleReviewCard = (cardId: string, remembered: boolean) => {

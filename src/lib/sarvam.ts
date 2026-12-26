@@ -344,15 +344,19 @@ export async function chatWithSarvam105B(params: {
   maxTokens?: number;
   temperature?: number;
   reasoningEffort?: "none" | "low" | "medium" | "high";
+  jsonMode?: boolean;
 }): Promise<{ content: string; inputTokens: number; outputTokens: number }> {
   const body: Record<string, unknown> = {
     model: params.model ?? "sarvam-105b",
     messages: params.messages,
-    max_tokens: params.maxTokens ?? 900,
+    max_tokens: params.maxTokens ?? 1800,
     temperature: params.temperature ?? 0.3,
   };
   if (params.reasoningEffort) {
     body.reasoning_effort = params.reasoningEffort;
+  }
+  if (params.jsonMode) {
+    body.response_format = { type: "json_object" };
   }
 
   const res = await fetch(`${SARVAM_BASE_URL}/v2/chat/completions`, {

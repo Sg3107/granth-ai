@@ -225,8 +225,24 @@ export function ReaderPanel({
       const safeFrom = Math.max(1, Math.min(totalBookPages, analyzeFrom));
       const safeTo = Math.max(safeFrom, Math.min(totalBookPages, safeFrom + 9, analyzeTo));
       const selectedText = hasMultiPages
-        ? chapter.pages!.slice(safeFrom - 1, safeTo).join("\n\n").trim()
+        ? chapter
+            .pages!.slice(safeFrom - 1, safeTo)
+            .map((p, i) => {
+              const cleaned = p.replace(/\[Page \d+ contains no selectable text\]/gi, "").trim();
+              return cleaned ? `[Page ${safeFrom + i}]\n${cleaned}` : "";
+            })
+            .filter(Boolean)
+            .join("\n\n")
+            .trim()
         : chapter.originalText;
+
+      if (hasMultiPages && selectedText.length < 30) {
+        alert(
+          `Pages ${safeFrom}–${safeTo} have no selectable text (likely scanned images). Please re-import those 1–3 pages using Document AI OCR.`
+        );
+        setAnalyzingPack(false);
+        return;
+      }
       const packTitle = hasMultiPages
         ? `${chapter.title} (p.${safeFrom}${safeTo > safeFrom ? `–${safeTo}` : ""})`
         : chapter.title;
