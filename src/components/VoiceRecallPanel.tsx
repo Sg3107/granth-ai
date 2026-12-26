@@ -361,20 +361,20 @@ export function VoiceRecallPanel({
       <div className="p-5">
         {embedded && (
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-xs font-semibold text-[#524a42]">
+            <p className="text-xs font-semibold text-[#524a42] dark:text-[#cbd0ed]">
               Speak what you understood in your own words (Hinglish / Teluglish / English)
             </p>
             <button
               type="button"
               onClick={loadSampleRecall}
-              className="inline-flex items-center gap-1 rounded-xl border border-[#e4dcd0] bg-[#faf7f2] px-2.5 py-1 text-[11px] font-semibold text-[#524a42] hover:border-[#e05a1f] hover:text-[#e05a1f]"
+              className="inline-flex items-center gap-1 rounded-xl border border-[#e4dcd0] bg-[#faf7f2] px-2.5 py-1 text-[11px] font-semibold text-[#524a42] hover:border-[#e05a1f] hover:text-[#e05a1f] dark:border-[#2e3159] dark:bg-[#191b38] dark:text-[#cbd0ed]"
             >
               <Sparkles className="h-3 w-3 text-[#e05a1f]" />
               Hinglish Demo
             </button>
           </div>
         )}
-        <div className="rounded-2xl border border-[#e3e0f0] bg-gradient-to-br from-[#f8f7ff] via-white to-[#fff5f0] p-4 shadow-2xs">
+        <div className="rounded-2xl border border-[#e3e0f0] bg-gradient-to-br from-[#f8f7ff] via-white to-[#fff5f0] p-4 shadow-2xs dark:border-[#2a2c4f] dark:from-[#171936] dark:via-[#121428] dark:to-[#221626]">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
             <div className="flex items-center gap-4">
               {/* Tactile Pulsing Mic Orb */}
@@ -404,7 +404,7 @@ export function VoiceRecallPanel({
 
               <div>
                 <div className="flex items-center gap-2">
-                  <p className="text-sm font-bold text-[#171412]">
+                  <p className="text-sm font-bold text-[#171412] dark:text-white">
                     {recording
                       ? `Recording · 00:${String(recordingSeconds).padStart(2, "0")} / 00:28`
                       : transcribing
@@ -415,7 +415,7 @@ export function VoiceRecallPanel({
                     <span className="inline-flex h-2 w-2 rounded-full bg-red-600 animate-pulse" />
                   )}
                 </div>
-                <p className="mt-0.5 text-xs text-[#665e56]">
+                <p className="mt-0.5 text-xs text-[#665e56] dark:text-[#9fa2c4]">
                   English, Hindi, Telugu, or Hinglish/Teluglish (`saaras:v4` codemix)
                 </p>
 
@@ -455,7 +455,7 @@ export function VoiceRecallPanel({
           value={transcript}
           onChange={(e) => setTranscript(e.target.value)}
           placeholder="Your spoken summary appears here—or type/edit Hinglish directly to test Prism scoring..."
-          className="mt-3 w-full rounded-2xl border border-[#e4dcd0] bg-[#fcfaf7] p-3.5 text-sm leading-relaxed text-[#171412] outline-none transition focus:border-[#e05a1f] focus:bg-white"
+          className="mt-3 w-full rounded-2xl border border-[#e4dcd0] bg-[#fcfaf7] p-3.5 text-sm leading-relaxed text-[#171412] outline-none transition focus:border-[#e05a1f] focus:bg-white dark:border-[#2e3159] dark:bg-[#0e1022] dark:text-white dark:focus:bg-[#141630]"
         />
 
         {error && (
@@ -469,7 +469,7 @@ export function VoiceRecallPanel({
         {result && (
           <div className="animate-fade-up mt-5 space-y-4">
             {/* Radial Gauge + Per-Concept Bars */}
-            <div className="rounded-3xl border border-[#e4dcd0] bg-gradient-to-br from-[#faf7f2] to-white p-5">
+            <div className="rounded-3xl border border-[#e4dcd0] bg-gradient-to-br from-[#faf7f2] to-white p-5 dark:border-[#2a2c4f] dark:from-[#171936] dark:to-[#121428]">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   {/* SVG Radial Mastery Ring */}
@@ -497,10 +497,10 @@ export function VoiceRecallPanel({
                       />
                     </svg>
                     <div className="absolute text-center">
-                      <p className="font-mono text-lg font-extrabold text-[#171412]">
+                      <p className="font-mono text-lg font-extrabold text-[#171412] dark:text-white">
                         {masteryPct}%
                       </p>
-                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#7a7167]">
+                      <p className="text-[9px] font-bold uppercase tracking-wider text-[#7a7167] dark:text-[#9fa2c4]">
                         Prism
                       </p>
                     </div>

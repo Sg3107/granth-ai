@@ -182,9 +182,9 @@ export function StudyStudioPanel({
   const chapterTheme = getGenreTheme(chapter.genre);
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-[28px] border border-[#e3e0f0] bg-white shadow-[0_16px_45px_-20px_rgba(17,18,38,0.14)]">
+    <div className="flex flex-col overflow-hidden rounded-[28px] border border-[#e3e0f0] bg-white shadow-[0_16px_45px_-20px_rgba(17,18,38,0.14)] dark:border-[#2a2c4f] dark:bg-[#121428]">
       {/* Studio Tab Header */}
-      <div className="border-b border-[#ece9f6] bg-gradient-to-r from-[#f8f7ff] via-white to-[#fff6f2] px-4 py-3.5 sm:px-5">
+      <div className="border-b border-[#ece9f6] bg-gradient-to-r from-[#f8f7ff] via-white to-[#fff6f2] px-4 py-3.5 dark:border-[#242648] dark:from-[#161834] dark:via-[#121428] dark:to-[#1d1527] sm:px-5">
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
@@ -196,19 +196,19 @@ export function StudyStudioPanel({
               </span>
             )}
           </div>
-          <span className="text-[11px] font-medium text-[#7a7167]">
+          <span className="text-[11px] font-medium text-[#7a7167] dark:text-[#9fa2c4]">
             {displayCards.length} cards · {takeaways.length} takeaways
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#f3f2fa] p-1 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#f3f2fa] p-1 dark:bg-[#0d0e1f] sm:grid-cols-4">
           <button
             type="button"
             onClick={() => setActiveTab("cards")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
               activeTab === "cards"
-                ? "bg-[#111226] text-white shadow-xs"
-                : "text-[#5d5f78] hover:text-[#111226]"
+                ? "bg-[#111226] text-white shadow-xs dark:bg-[#5b4bff]"
+                : "text-[#5d5f78] hover:text-[#111226] dark:text-[#9fa2c4] dark:hover:text-white"
             }`}
           >
             <Layers className="h-3.5 w-3.5 text-[#ff7a45]" />
@@ -220,8 +220,8 @@ export function StudyStudioPanel({
             onClick={() => setActiveTab("takeaways")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
               activeTab === "takeaways"
-                ? "bg-[#111226] text-white shadow-xs"
-                : "text-[#5d5f78] hover:text-[#111226]"
+                ? "bg-[#111226] text-white shadow-xs dark:bg-[#5b4bff]"
+                : "text-[#5d5f78] hover:text-[#111226] dark:text-[#9fa2c4] dark:hover:text-white"
             }`}
           >
             <BookmarkCheck className="h-3.5 w-3.5 text-[#a78bfa]" />
@@ -233,8 +233,8 @@ export function StudyStudioPanel({
             onClick={() => setActiveTab("voice")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
               activeTab === "voice"
-                ? "bg-[#111226] text-white shadow-xs"
-                : "text-[#5d5f78] hover:text-[#111226]"
+                ? "bg-[#111226] text-white shadow-xs dark:bg-[#5b4bff]"
+                : "text-[#5d5f78] hover:text-[#111226] dark:text-[#9fa2c4] dark:hover:text-white"
             }`}
           >
             <Mic className="h-3.5 w-3.5 text-[#ff7a45]" />
@@ -246,8 +246,8 @@ export function StudyStudioPanel({
             onClick={() => setActiveTab("commute")}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
               activeTab === "commute"
-                ? "bg-[#111226] text-white shadow-xs"
-                : "text-[#5d5f78] hover:text-[#111226]"
+                ? "bg-[#111226] text-white shadow-xs dark:bg-[#5b4bff]"
+                : "text-[#5d5f78] hover:text-[#111226] dark:text-[#9fa2c4] dark:hover:text-white"
             }`}
           >
             <Headphones className="h-3.5 w-3.5 text-[#a78bfa]" />
@@ -260,10 +260,10 @@ export function StudyStudioPanel({
       {activeTab === "cards" && (
         <div className="p-5">
           {!currentCard ? (
-            <div className="rounded-2xl border border-dashed border-[#dfd7cb] bg-[#faf7f2] py-14 text-center">
+            <div className="rounded-2xl border border-dashed border-[#dfd7cb] bg-[#faf7f2] py-14 text-center dark:border-[#2e3159] dark:bg-[#161834]">
               <Sparkles className="mx-auto mb-2 h-6 w-6 text-[#e05a1f]" />
-              <p className="text-sm font-semibold text-[#171412]">No cards for this section yet</p>
-              <p className="mt-1 text-xs text-[#6e6459]">
+              <p className="text-sm font-semibold text-[#171412] dark:text-white">No cards for this section yet</p>
+              <p className="mt-1 text-xs text-[#6e6459] dark:text-[#9fa2c4]">
                 Pick your page range and click <strong>&ldquo;Analyze Pages &amp; Build Cards&rdquo;</strong> on the left to generate genre-tailored cards &amp; takeaways.
               </p>
             </div>
@@ -345,7 +345,7 @@ export function StudyStudioPanel({
                       }`}
                     >
                       {/* Front */}
-                      <div className="backface-hidden cover-sheen absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#dcd8ee] bg-gradient-to-br from-[#ffffff] via-[#f8f7ff] to-[#fff4ef]/75 p-6 shadow-[0_14px_32px_-16px_rgba(91,75,255,0.25)]">
+                      <div className="backface-hidden cover-sheen absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#dcd8ee] bg-gradient-to-br from-[#ffffff] via-[#f8f7ff] to-[#fff4ef]/75 p-6 shadow-[0_14px_32px_-16px_rgba(91,75,255,0.25)] dark:border-[#343763] dark:from-[#191b3a] dark:via-[#141630] dark:to-[#23172b]">
                         <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#5b4bff]/45 to-transparent" />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -355,7 +355,7 @@ export function StudyStudioPanel({
                               {currentCard.genre || chapter.genre || chapter.subject}
                             </span>
                             {currentCard.conceptTag && (
-                              <span className="rounded-full bg-[#f4efe7] px-2.5 py-0.5 text-[10px] font-semibold text-[#524a42]">
+                              <span className="rounded-full bg-[#f4efe7] px-2.5 py-0.5 text-[10px] font-semibold text-[#524a42] dark:bg-[#23264d] dark:text-[#cbd0ed]">
                                 {currentCard.conceptTag}
                               </span>
                             )}
@@ -366,12 +366,12 @@ export function StudyStudioPanel({
                         </div>
 
                         <div className="my-auto py-3">
-                          <p className="font-serif text-xl font-bold leading-snug text-[#171412] sm:text-2xl">
+                          <p className="font-serif text-xl font-bold leading-snug text-[#171412] dark:text-white sm:text-2xl">
                             {currentCard.front}
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-[#efe8de] pt-3 text-xs text-[#7a7167]">
+                        <div className="flex items-center justify-between border-t border-[#efe8de] pt-3 text-xs text-[#7a7167] dark:border-[#2a2c4f] dark:text-[#9fa2c4]">
                           <span>Recall the core idea in your own words, then flip.</span>
                           <span className="font-mono text-[11px] font-semibold">
                             #{safeIndex + 1}
@@ -380,8 +380,8 @@ export function StudyStudioPanel({
                       </div>
 
                       {/* Back */}
-                      <div className="backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#e05a1f]/40 bg-gradient-to-br from-[#fffaf6] to-white p-5 shadow-sm">
-                        <div className="flex items-center justify-between gap-2 border-b border-[#efe8de] pb-2.5">
+                      <div className="backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#e05a1f]/40 bg-gradient-to-br from-[#fffaf6] to-white p-5 shadow-sm dark:border-[#ff7a45]/40 dark:from-[#1f172b] dark:to-[#13152a]">
+                        <div className="flex items-center justify-between gap-2 border-b border-[#efe8de] pb-2.5 dark:border-[#2a2c4f]">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
                               className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${currentTheme.pill}`}
@@ -389,22 +389,22 @@ export function StudyStudioPanel({
                               {currentCard.genre || chapter.genre || "Concept"}
                             </span>
                             {currentCard.conceptTag && (
-                              <span className="text-xs font-bold text-[#171412]">
+                              <span className="text-xs font-bold text-[#171412] dark:text-white">
                                 {currentCard.conceptTag}
                               </span>
                             )}
                           </div>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#7a7167]">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#7a7167] dark:text-[#9fa2c4]">
                             <RotateCw className="h-3 w-3 text-[#e05a1f]" /> Prompt
                           </span>
                         </div>
 
                         <div className="my-2 flex-1 space-y-3 overflow-y-auto pr-1">
                           <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8a7f73]">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#8a7f73] dark:text-[#9fa2c4]">
                               Direct Answer
                             </p>
-                            <p className="mt-0.5 text-sm font-semibold leading-relaxed text-[#171412]">
+                            <p className="mt-0.5 text-sm font-semibold leading-relaxed text-[#171412] dark:text-white">
                               {currentCard.back}
                             </p>
                           </div>
@@ -423,7 +423,7 @@ export function StudyStudioPanel({
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 rounded-xl bg-[#fff0e8] px-3 py-2 text-xs font-semibold text-[#9a3412]">
+                        <div className="flex items-center gap-2 rounded-xl bg-[#fff0e8] px-3 py-2 text-xs font-semibold text-[#9a3412] dark:bg-[#2c1921] dark:text-[#ffab85]">
                           <Lightbulb className="h-3.5 w-3.5 shrink-0 text-[#e05a1f]" />
                           <span className="truncate">{currentCard.memoryHook}</span>
                         </div>
@@ -479,11 +479,11 @@ export function StudyStudioPanel({
                       <div
                         key={idx}
                         style={{ animationDelay: `${Math.min(idx, 5) * 60}ms` }}
-                        className="animate-card-deal rounded-2xl border border-[#e2d6c5] bg-[#fcf9f3] p-4 shadow-2xs transition hover:border-[#d3c2ac] hover:bg-white"
+                        className="animate-card-deal rounded-2xl border border-[#e2d6c5] bg-[#fcf9f3] p-4 shadow-2xs transition hover:border-[#d3c2ac] hover:bg-white dark:border-[#2a2c4f] dark:bg-[#171934] dark:hover:border-[#5b4bff] dark:hover:bg-[#1c1e3e]"
                       >
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#171412] font-mono text-[10px] font-bold text-white">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#171412] font-mono text-[10px] font-bold text-white dark:bg-[#5b4bff]">
                               {idx + 1}
                             </span>
                             <span
@@ -492,7 +492,7 @@ export function StudyStudioPanel({
                               {fc.genre || chapter.genre || chapter.subject}
                             </span>
                             {fc.conceptTag && (
-                              <span className="text-xs font-bold text-[#171412]">
+                              <span className="text-xs font-bold text-[#171412] dark:text-white">
                                 {fc.conceptTag}
                               </span>
                             )}
@@ -505,15 +505,15 @@ export function StudyStudioPanel({
                                 `sheet-${idx}`
                               )
                             }
-                            className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-[#524a42] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f]"
+                            className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-[11px] font-semibold text-[#524a42] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f] dark:bg-[#121428] dark:text-[#cbd0ed] dark:ring-[#2e3159]"
                           >
                             <Volume2 className="h-3 w-3 text-[#e05a1f]" />
                             {speakingKey === `sheet-${idx}` ? "Stop" : "Listen"}
                           </button>
                         </div>
 
-                        <p className="font-serif text-base font-bold text-[#171412]">{fc.front}</p>
-                        <p className="mt-1.5 text-xs font-semibold text-[#2d2824]">
+                        <p className="font-serif text-base font-bold text-[#171412] dark:text-white">{fc.front}</p>
+                        <p className="mt-1.5 text-xs font-semibold text-[#2d2824] dark:text-[#d5d7ee]">
                           Answer: {fc.back}
                         </p>
 
@@ -604,22 +604,22 @@ export function StudyStudioPanel({
                       style={{ animationDelay: `${Math.min(idx, 5) * 65}ms` }}
                       className={`animate-card-deal rounded-2xl border p-4 transition-all duration-200 ${
                         checked
-                          ? "border-emerald-300 bg-emerald-50/45 shadow-2xs"
-                          : "border-[#e2d6c5] bg-[#fcf9f3] hover:-translate-y-0.5 hover:border-[#d3c2ac] hover:bg-white hover:shadow-xs"
+                          ? "border-emerald-300 bg-emerald-50/45 shadow-2xs dark:border-emerald-700/60 dark:bg-emerald-950/35"
+                          : "border-[#e2d6c5] bg-[#fcf9f3] hover:-translate-y-0.5 hover:border-[#d3c2ac] hover:bg-white hover:shadow-xs dark:border-[#2a2c4f] dark:bg-[#171934] dark:hover:border-[#5b4bff] dark:hover:bg-[#1c1e3e]"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5">
-                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#171412] font-mono text-[11px] font-bold text-white">
+                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#171412] font-mono text-[11px] font-bold text-white dark:bg-[#5b4bff]">
                             {idx + 1}
                           </span>
                           <div>
                             {item.sourcePages && (
-                              <span className="mb-1 inline-block rounded-full bg-[#f4efe7] px-2 py-0.5 font-mono text-[10px] font-bold text-[#665e56]">
+                              <span className="mb-1 inline-block rounded-full bg-[#f4efe7] px-2 py-0.5 font-mono text-[10px] font-bold text-[#665e56] dark:bg-[#23264d] dark:text-[#cbd0ed]">
                                 {item.sourcePages}
                               </span>
                             )}
-                            <h3 className="font-serif text-base font-bold leading-snug text-[#171412]">
+                            <h3 className="font-serif text-base font-bold leading-snug text-[#171412] dark:text-white">
                               {item.point}
                             </h3>
                           </div>

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-serif: "Fraunces", "Georgia", "Cambria", serif;
   --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -17,6 +19,15 @@
   --accent-mint: #10b981;
 }
 
+html.dark {
+  --bg-canvas: #090a17;
+  --bg-surface: #12142a;
+  --ink-primary: #f1f2fc;
+  --ink-muted: #9fa2c4;
+  --border-subtle: #282a4d;
+  color-scheme: dark;
+}
+
 body {
   background-color: var(--bg-canvas);
   background-image:
@@ -25,6 +36,19 @@ body {
     radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.05) 0%, transparent 45%);
   color: var(--ink-primary);
   font-feature-settings: "kern" 1, "liga" 1;
+}
+
+html.dark body {
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(91, 75, 255, 0.16) 0%, transparent 44%),
+    radial-gradient(circle at 88% 8%, rgba(255, 90, 47, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.08) 0%, transparent 45%);
+}
+
+html.dark input:not([type="range"]):not([type="checkbox"]),
+html.dark textarea,
+html.dark select {
+  color-scheme: dark;
 }
 
 /* =========================================================
@@ -403,4 +427,12 @@ body {
 
 ::-webkit-scrollbar-thumb:hover {
   background: #aba4c7;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #353762;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #4e518a;
 }

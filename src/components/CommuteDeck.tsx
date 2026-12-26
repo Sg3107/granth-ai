@@ -151,8 +151,10 @@ export function CommuteDeck({
     >
       {/* Header & Hands-Free Player */}
       <div
-        className={`flex flex-wrap items-center justify-between gap-4 border-b border-[#efe8de] ${
-          embedded ? "bg-[#faf7f2] px-5 py-3.5" : "bg-gradient-to-r from-[#fffaf5] to-white px-6 py-5"
+        className={`flex flex-wrap items-center justify-between gap-4 border-b border-[#efe8de] dark:border-[#242648] ${
+          embedded
+            ? "bg-[#faf7f2] px-5 py-3.5 dark:bg-[#0e1022]"
+            : "bg-gradient-to-r from-[#fffaf5] to-white px-6 py-5 dark:from-[#161834] dark:to-[#121428]"
         }`}
       >
         <div className="flex items-center gap-3.5">
@@ -163,7 +165,7 @@ export function CommuteDeck({
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
               Step 3 · Bulbul v4 Flash Hands-Free Audio Deck
             </span>
-            <h2 className="font-serif text-xl font-bold text-[#171412]">
+            <h2 className="font-serif text-xl font-bold text-[#171412] dark:text-white">
               {bookTitle ? `${bookTitle} · ` : "Commute Revision "}({dueCards.length} due · {cards.length} total)
             </h2>
           </div>
@@ -211,7 +213,7 @@ export function CommuteDeck({
         )}
 
         {cards.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#dcd8ee] bg-[#faf9fe] py-14 text-center text-sm text-[#5d5f78]">
+          <div className="rounded-2xl border border-dashed border-[#dcd8ee] bg-[#faf9fe] py-14 text-center text-sm text-[#5d5f78] dark:border-[#2e3159] dark:bg-[#161834] dark:text-[#9fa2c4]">
             No audio flashcards saved for this book yet. Analyze pages or complete a Voice Test for this book first.
           </div>
         ) : (
@@ -237,12 +239,12 @@ export function CommuteDeck({
                       <div
                         className={`backface-hidden cover-sheen absolute inset-0 flex flex-col justify-between rounded-2xl border p-4 shadow-xs ${
                           isActive
-                            ? "border-[#5b4bff] bg-[#f7f6ff] ring-2 ring-[#e2dfff]"
-                            : "border-[#dcd8ee] bg-gradient-to-br from-white to-[#f6f5fc] hover:border-[#b7b0e5]"
+                            ? "border-[#5b4bff] bg-[#f7f6ff] ring-2 ring-[#e2dfff] dark:bg-[#1f1c45] dark:ring-[#5b4bff]/40"
+                            : "border-[#dcd8ee] bg-gradient-to-br from-white to-[#f6f5fc] hover:border-[#b7b0e5] dark:border-[#2e3159] dark:from-[#181a36] dark:to-[#121428] dark:hover:border-[#5b4bff]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-[10px] font-bold uppercase tracking-wider text-[#8a7f73]">
+                          <span className="truncate text-[10px] font-bold uppercase tracking-wider text-[#8a7f73] dark:text-[#9fa2c4]">
                             {card.chapterTitle}
                           </span>
                           <div className="flex shrink-0 items-center gap-1">
@@ -256,13 +258,13 @@ export function CommuteDeck({
                               <Clock className="h-2.5 w-2.5" />
                               {isDue ? "Due" : formatIntervalLabel(card.intervalDays)}
                             </span>
-                            <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-[#5c534a] ring-1 ring-[#e4dcd0]">
+                            <span className="rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-[#5c534a] ring-1 ring-[#e4dcd0] dark:bg-[#101226] dark:text-[#cbd0ed] dark:ring-[#2e3159]">
                               {Math.round(card.lastMasteryProb * 100)}%
                             </span>
                           </div>
                         </div>
 
-                        <p className="font-serif text-base font-bold leading-snug text-[#171412]">
+                        <p className="font-serif text-base font-bold leading-snug text-[#171412] dark:text-white">
                           {card.front}
                         </p>
 
@@ -276,8 +278,8 @@ export function CommuteDeck({
                       <div
                         className={`backface-hidden rotate-y-180 absolute inset-0 flex flex-col justify-between rounded-2xl border p-4 shadow-xs ${
                           isActive
-                            ? "border-[#e05a1f] bg-[#fff4ec] ring-2 ring-[#fde2d4]"
-                            : "border-[#e05a1f]/40 bg-[#fffaf6]"
+                            ? "border-[#e05a1f] bg-[#fff4ec] ring-2 ring-[#fde2d4] dark:bg-[#2a1724]"
+                            : "border-[#e05a1f]/40 bg-[#fffaf6] dark:border-[#ff7a45]/40 dark:bg-[#1a152a]"
                         }`}
                       >
                         <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#e05a1f]">
@@ -285,24 +287,24 @@ export function CommuteDeck({
                           <RotateCw className="h-3 w-3" />
                         </div>
 
-                        <div className="space-y-2 overflow-y-auto pr-1 text-xs leading-relaxed text-[#171412]">
+                        <div className="space-y-2 overflow-y-auto pr-1 text-xs leading-relaxed text-[#171412] dark:text-[#e6e7f7]">
                           {card.genre && (
-                            <span className="inline-block rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-bold uppercase text-[#9a3412]">
+                            <span className="inline-block rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-bold uppercase text-[#9a3412] dark:bg-[#2e1a24] dark:text-[#ffab85]">
                               {card.genre}
                             </span>
                           )}
                           <p className="font-semibold">{card.back}</p>
                           {card.explanation && (
-                            <p className="rounded-lg bg-white p-2 text-[11px] leading-relaxed text-[#4a423b] ring-1 ring-[#ece4d8]">
+                            <p className="rounded-lg bg-white p-2 text-[11px] leading-relaxed text-[#4a423b] ring-1 ring-[#ece4d8] dark:bg-[#121428] dark:text-[#cbd0ed] dark:ring-[#2a2c4f]">
                               {card.explanation}
                             </p>
                           )}
-                          <p className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-[#b84210] ring-1 ring-[#f3d4c4]">
+                          <p className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-[#b84210] ring-1 ring-[#f3d4c4] dark:bg-[#211520] dark:text-[#ffab85] dark:ring-[#4a2b38]">
                             Hook: {card.memoryHook}
                           </p>
                         </div>
 
-                        <span className="text-[11px] font-medium text-[#7a7167]">
+                        <span className="text-[11px] font-medium text-[#7a7167] dark:text-[#9fa2c4]">
                           Tap to view question
                         </span>
                       </div>

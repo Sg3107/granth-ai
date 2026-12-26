@@ -376,20 +376,20 @@ export function PdfBookSpread({
 
       {/* Scrubber Slider */}
       {totalSpreads > 1 && (
-        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e4dcd0] bg-[#fffdf9] px-4 py-2.5 shadow-2xs">
-          <span className="font-mono text-[11px] font-semibold text-[#7a7167]">p.1</span>
+        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e3e0f0] bg-[#fffdf9] px-4 py-2.5 shadow-2xs dark:border-[#2a2c4f] dark:bg-[#121428]">
+          <span className="font-mono text-[11px] font-semibold text-[#5d5f78] dark:text-[#9fa2c4]">p.1</span>
           <input
             type="range"
             min={0}
             max={totalSpreads - 1}
             value={safeSpread}
             onChange={(e) => onSpreadChange(Number(e.target.value))}
-            className="flex-1 accent-[#d9531e]"
+            className="flex-1 accent-[#5b4bff]"
           />
-          <span className="rounded-full bg-[#fff0e6] px-2 py-0.5 font-mono text-[10px] font-bold text-[#c24514]">
+          <span className="rounded-full bg-[#fff0e6] px-2 py-0.5 font-mono text-[10px] font-bold text-[#c24514] dark:bg-[#2a1a28] dark:text-[#ff9c70]">
             {progressPct}%
           </span>
-          <span className="font-mono text-[11px] font-semibold text-[#7a7167]">p.{numPages}</span>
+          <span className="font-mono text-[11px] font-semibold text-[#5d5f78] dark:text-[#9fa2c4]">p.{numPages}</span>
         </div>
       )}
     </div>

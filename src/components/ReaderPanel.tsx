@@ -301,9 +301,9 @@ export function ReaderPanel({
   const readingLang = activeTranslatedText ? targetLanguage : chapter.sourceLanguage;
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-[28px] border border-[#e3e0f0] bg-white shadow-[0_16px_45px_-20px_rgba(17,18,38,0.14)]">
+    <section className="flex flex-col overflow-hidden rounded-[28px] border border-[#e3e0f0] bg-white shadow-[0_16px_45px_-20px_rgba(17,18,38,0.14)] dark:border-[#2a2c4f] dark:bg-[#121428]">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ece9f6] bg-gradient-to-r from-[#f8f7ff] via-white to-[#fff6f2] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ece9f6] bg-gradient-to-r from-[#f8f7ff] via-white to-[#fff6f2] px-5 py-4 dark:border-[#242648] dark:from-[#161834] dark:via-[#121428] dark:to-[#1d1527]">
         <div className="flex items-center gap-3">
           <div className="animate-book-breath flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#5b4bff] to-[#ff5a2f] text-white shadow-sm ring-1 ring-white/40">
             <BookOpen className="h-5 w-5" />
@@ -313,11 +313,11 @@ export function ReaderPanel({
               <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
                 1 · Digest & Analyze
               </span>
-              <span className="rounded-full bg-[#f4efe7] px-2 py-0.5 text-[10px] font-medium text-[#6e6459]">
+              <span className="rounded-full bg-[#f4efe7] px-2 py-0.5 text-[10px] font-medium text-[#6e6459] dark:bg-[#23254a] dark:text-[#cbd0ed]">
                 {chapter.subject}
               </span>
             </div>
-            <h2 className="font-serif text-lg font-bold leading-snug text-[#171412]">
+            <h2 className="font-serif text-lg font-bold leading-snug text-[#171412] dark:text-white">
               {chapter.title}
             </h2>
           </div>
@@ -328,8 +328,8 @@ export function ReaderPanel({
           onClick={onToggleBlur}
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
             blurForRecall
-              ? "border-[#e05a1f] bg-[#fff0e8] text-[#b84210] shadow-xs"
-              : "border-[#e4dcd0] bg-white text-[#524a42] hover:bg-[#f7f4ee]"
+              ? "border-[#e05a1f] bg-[#fff0e8] text-[#b84210] shadow-xs dark:bg-[#2d1a1f] dark:text-[#ff9c70]"
+              : "border-[#e4dcd0] bg-white text-[#524a42] hover:bg-[#f7f4ee] dark:border-[#2e3159] dark:bg-[#191b38] dark:text-[#cbd0ed] dark:hover:bg-[#23264d]"
           }`}
         >
           {blurForRecall ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
@@ -338,16 +338,16 @@ export function ReaderPanel({
       </div>
 
       {/* Mode Switch + Bhasha-Bridge Controls */}
-      <div className="space-y-2.5 border-b border-[#efe8de] bg-[#faf7f2] px-5 py-3">
+      <div className="space-y-2.5 border-b border-[#efe8de] bg-[#faf7f2] px-5 py-3 dark:border-[#242648] dark:bg-[#0e1022]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl bg-white p-0.5 ring-1 ring-[#e4dcd0]">
+          <div className="inline-flex rounded-xl bg-white p-0.5 ring-1 ring-[#e4dcd0] dark:bg-[#161834] dark:ring-[#2e3159]">
             <button
               type="button"
               onClick={() => setReaderView("guided")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition ${
                 readerView === "guided"
-                  ? "bg-[#171412] text-white"
-                  : "text-[#665e56] hover:text-[#171412]"
+                  ? "bg-[#171412] text-white dark:bg-[#5b4bff]"
+                  : "text-[#665e56] hover:text-[#171412] dark:text-[#9fa2c4] dark:hover:text-white"
               }`}
             >
               <LayoutList className="h-3.5 w-3.5" />
@@ -358,8 +358,8 @@ export function ReaderPanel({
               onClick={() => setReaderView("passage")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition ${
                 readerView === "passage"
-                  ? "bg-[#171412] text-white"
-                  : "text-[#665e56] hover:text-[#171412]"
+                  ? "bg-[#171412] text-white dark:bg-[#5b4bff]"
+                  : "text-[#665e56] hover:text-[#171412] dark:text-[#9fa2c4] dark:hover:text-white"
               }`}
             >
               <BookOpen className="h-3.5 w-3.5" />
@@ -371,8 +371,8 @@ export function ReaderPanel({
                 onClick={() => setReaderView("pdf")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition ${
                   readerView === "pdf"
-                    ? "bg-[#171412] text-white"
-                    : "text-[#665e56] hover:text-[#171412]"
+                    ? "bg-[#171412] text-white dark:bg-[#5b4bff]"
+                    : "text-[#665e56] hover:text-[#171412] dark:text-[#9fa2c4] dark:hover:text-white"
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
@@ -383,8 +383,8 @@ export function ReaderPanel({
 
           <div className="flex flex-wrap items-center gap-2">
             {totalBookPages > 1 && (
-              <div className="inline-flex items-center gap-1 rounded-xl border border-[#dfd7cb] bg-white px-2 py-1 text-[11px]">
-                <span className="font-semibold text-[#665e56]">p.</span>
+              <div className="inline-flex items-center gap-1 rounded-xl border border-[#dfd7cb] bg-white px-2 py-1 text-[11px] dark:border-[#2e3159] dark:bg-[#141630]">
+                <span className="font-semibold text-[#665e56] dark:text-[#9fa2c4]">p.</span>
                 <input
                   type="number"
                   min={1}
@@ -396,7 +396,7 @@ export function ReaderPanel({
                     if (analyzeTo < f) setAnalyzeTo(f);
                     if (analyzeTo - f + 1 > 10) setAnalyzeTo(Math.min(totalBookPages, f + 9));
                   }}
-                  className="w-10 text-center font-mono font-bold text-[#171412] outline-none"
+                  className="w-10 bg-transparent text-center font-mono font-bold text-[#171412] outline-none dark:text-white"
                 />
                 <span className="text-[#8a7f73]">–</span>
                 <input
@@ -408,7 +408,7 @@ export function ReaderPanel({
                     const t = Number(e.target.value) || analyzeFrom;
                     setAnalyzeTo(Math.max(analyzeFrom, Math.min(totalBookPages, analyzeFrom + 9, t)));
                   }}
-                  className="w-10 text-center font-mono font-bold text-[#171412] outline-none"
+                  className="w-10 bg-transparent text-center font-mono font-bold text-[#171412] outline-none dark:text-white"
                 />
                 <span className="text-[#8a7f73]">/{totalBookPages}</span>
               </div>
@@ -467,7 +467,7 @@ export function ReaderPanel({
                   className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
                     selected
                       ? "bg-[#e05a1f] text-white shadow-xs"
-                      : "bg-white text-[#524a42] ring-1 ring-[#e4dcd0] hover:ring-[#e05a1f]"
+                      : "bg-white text-[#524a42] ring-1 ring-[#e4dcd0] hover:ring-[#e05a1f] dark:bg-[#191b38] dark:text-[#cbd0ed] dark:ring-[#2e3159]"
                   }`}
                 >
                   {lang.nativeName}
@@ -477,7 +477,7 @@ export function ReaderPanel({
             <select
               value={targetLanguage}
               onChange={(e) => onChangeTargetLanguage(e.target.value as LanguageCode)}
-              className="rounded-full border border-[#e4dcd0] bg-white px-2 py-0.5 text-[11px] text-[#524a42] outline-none"
+              className="rounded-full border border-[#e4dcd0] bg-white px-2 py-0.5 text-[11px] text-[#524a42] outline-none dark:border-[#2e3159] dark:bg-[#141630] dark:text-white"
             >
               {SUPPORTED_LANGUAGES.map((lang) => (
                 <option key={lang.code} value={lang.code}>
@@ -491,7 +491,7 @@ export function ReaderPanel({
             <select
               value={translationStyle}
               onChange={(e) => setTranslationStyle(e.target.value as TranslationStyle)}
-              className="rounded-xl border border-[#e4dcd0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#524a42] outline-none"
+              className="rounded-xl border border-[#e4dcd0] bg-white px-2.5 py-1 text-[11px] font-medium text-[#524a42] outline-none dark:border-[#2e3159] dark:bg-[#141630] dark:text-white"
             >
               <option value="code-mixed">Dost (Code-Mixed)</option>
               <option value="modern-colloquial">Colloquial</option>
@@ -503,7 +503,9 @@ export function ReaderPanel({
                 type="button"
                 onClick={() => setSideBySide((s) => !s)}
                 className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-semibold ${
-                  sideBySide ? "bg-[#171412] text-white" : "bg-white text-[#524a42]"
+                  sideBySide
+                    ? "bg-[#171412] text-white dark:border-[#5b4bff] dark:bg-[#5b4bff]"
+                    : "bg-white text-[#524a42] dark:border-[#2e3159] dark:bg-[#141630] dark:text-[#cbd0ed]"
                 }`}
               >
                 <Columns2 className="h-3 w-3" /> Split
@@ -514,7 +516,7 @@ export function ReaderPanel({
               type="button"
               disabled={translating || targetLanguage === chapter.sourceLanguage}
               onClick={() => void handleTranslate()}
-              className="inline-flex items-center gap-1 rounded-xl bg-[#171412] px-3 py-1 text-[11px] font-bold text-white transition hover:bg-[#2d2723] disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-xl bg-[#171412] px-3 py-1 text-[11px] font-bold text-white transition hover:bg-[#2d2723] disabled:opacity-40 dark:bg-[#5b4bff] dark:hover:bg-[#4e3ef5]"
             >
               {translating && <Loader2 className="h-3 w-3 animate-spin" />}
               Translate
@@ -542,7 +544,7 @@ export function ReaderPanel({
           ) : readerView === "guided" ? (
             <div className="max-h-[540px] space-y-4 overflow-y-auto pr-1">
               {/* Chapter Summary Card */}
-              <div className="rounded-2xl border border-[#f3d4c4] bg-gradient-to-br from-[#fff7f2] to-white p-4">
+              <div className="rounded-2xl border border-[#f3d4c4] bg-gradient-to-br from-[#fff7f2] to-white p-4 dark:border-[#3d2934] dark:from-[#231724] dark:to-[#15172e]">
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
                     Chapter Summary
@@ -556,26 +558,26 @@ export function ReaderPanel({
                         chapter.sourceLanguage
                       )
                     }
-                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-0.5 text-[11px] font-semibold text-[#524a42] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-0.5 text-[11px] font-semibold text-[#524a42] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f] dark:bg-[#1a1c38] dark:text-[#cbd0ed] dark:ring-[#2e3159]"
                   >
                     <Volume2 className="h-3 w-3 text-[#e05a1f]" />
                     {speakingIndex === "summary" ? "Stop" : "Hear Summary"}
                   </button>
                 </div>
-                <p className="font-serif text-[15px] font-semibold leading-relaxed text-[#171412]">
+                <p className="font-serif text-[15px] font-semibold leading-relaxed text-[#171412] dark:text-white">
                   {chapter.tldr ||
                     "Select a page range above and click 'Analyze Pages & Build Cards' to generate a clear chapter summary and concept breakdown."}
                 </p>
 
                 {/* Guided Progress Bar */}
                 <div className="mt-3">
-                  <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-[#665e56]">
+                  <div className="mb-1 flex items-center justify-between text-[11px] font-semibold text-[#665e56] dark:text-[#9fa2c4]">
                     <span>Reading Progress</span>
                     <span className="font-mono text-[#e05a1f]">
                       {understoodCount}/{chapter.concepts.length} concepts understood ({progressPct}%)
                     </span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#efe5d8]">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-[#efe5d8] dark:bg-[#26294a]">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-[#e05a1f] to-emerald-500 transition-all duration-500"
                       style={{ width: `${progressPct}%` }}
@@ -595,16 +597,16 @@ export function ReaderPanel({
                       style={{ animationDelay: `${Math.min(idx, 5) * 60}ms` }}
                       className={`animate-card-deal rounded-2xl border p-4 transition-all duration-200 ${
                         checked
-                          ? "border-emerald-300 bg-emerald-50/45 shadow-2xs"
-                          : "border-[#e4d9c8] bg-[#fcf9f3] hover:-translate-y-0.5 hover:border-[#d3c2ac] hover:bg-white hover:shadow-xs"
+                          ? "border-emerald-300 bg-emerald-50/45 shadow-2xs dark:border-emerald-700/60 dark:bg-emerald-950/35"
+                          : "border-[#e4d9c8] bg-[#fcf9f3] hover:-translate-y-0.5 hover:border-[#d3c2ac] hover:bg-white hover:shadow-xs dark:border-[#2a2c4f] dark:bg-[#171934] dark:hover:border-[#5b4bff] dark:hover:bg-[#1c1e3e]"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#171412] font-mono text-[11px] font-bold text-white">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#171412] font-mono text-[11px] font-bold text-white dark:bg-[#5b4bff]">
                             0{idx + 1}
                           </span>
-                          <h3 className="font-serif text-base font-bold text-[#171412]">
+                          <h3 className="font-serif text-base font-bold text-[#171412] dark:text-white">
                             {c.title}
                           </h3>
                         </div>
@@ -619,7 +621,7 @@ export function ReaderPanel({
                                 chapter.sourceLanguage
                               )
                             }
-                            className="rounded-lg bg-white p-1.5 text-[#5c534a] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f]"
+                            className="rounded-lg bg-white p-1.5 text-[#5c534a] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f] dark:bg-[#121428] dark:text-[#cbd0ed] dark:ring-[#2e3159]"
                             title="Listen to concept"
                           >
                             <Volume2 className="h-3.5 w-3.5" />
@@ -632,7 +634,7 @@ export function ReaderPanel({
                             className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
                               checked
                                 ? "bg-emerald-600 text-white"
-                                : "bg-white text-[#524a42] ring-1 ring-[#e4dcd0] hover:ring-emerald-500"
+                                : "bg-white text-[#524a42] ring-1 ring-[#e4dcd0] hover:ring-emerald-500 dark:bg-[#121428] dark:text-[#cbd0ed] dark:ring-[#2e3159]"
                             }`}
                           >
                             <CheckCircle2 className="h-3 w-3" />
@@ -641,13 +643,13 @@ export function ReaderPanel({
                         </div>
                       </div>
 
-                      <p className="mt-2 text-sm leading-relaxed text-[#2b2622]">{c.summary}</p>
+                      <p className="mt-2 text-sm leading-relaxed text-[#2b2622] dark:text-[#d5d7ee]">{c.summary}</p>
 
                       {c.analogy && (
-                        <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-white px-3 py-2 text-xs text-[#524a42] ring-1 ring-[#ece4d8]">
+                        <div className="mt-2.5 flex items-start gap-2 rounded-xl bg-white px-3 py-2 text-xs text-[#524a42] ring-1 ring-[#ece4d8] dark:bg-[#121428] dark:text-[#b4b7d6] dark:ring-[#2a2c4f]">
                           <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
                           <span>
-                            <strong className="text-[#171412]">Analogy:</strong> {c.analogy}
+                            <strong className="text-[#171412] dark:text-white">Analogy:</strong> {c.analogy}
                           </span>
                         </div>
                       )}
@@ -657,7 +659,7 @@ export function ReaderPanel({
               </div>
 
               {/* Common Exam Trap */}
-              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950">
+              <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950 dark:border-amber-700/50 dark:bg-amber-950/35 dark:text-amber-100">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                 <div>
                   <span className="font-bold uppercase tracking-wider text-amber-900">
@@ -670,21 +672,21 @@ export function ReaderPanel({
           ) : activeTranslatedText && sideBySide ? (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="max-h-[500px] space-y-2.5 overflow-y-auto pr-1">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8a7f73]">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#8a7f73] dark:text-[#9fa2c4]">
                   Original ({chapter.sourceLanguage})
                 </p>
                 {originalParagraphs.map((para, idx) => (
                   <div
                     key={idx}
-                    className="group rounded-2xl border border-[#efe8de] bg-[#fcfaf7] p-3.5"
+                    className="group rounded-2xl border border-[#efe8de] bg-[#fcfaf7] p-3.5 dark:border-[#2a2c4f] dark:bg-[#171934]"
                   >
-                    <p className="font-serif text-[15px] leading-7 text-[#26211d]">
+                    <p className="font-serif text-[15px] leading-7 text-[#26211d] dark:text-[#e6e7f7]">
                       {renderHighlightedParagraph(para, activeConcept)}
                     </p>
                     <button
                       type="button"
                       onClick={() => void handleSpeak(para, `orig-${idx}`, chapter.sourceLanguage)}
-                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white px-2 py-0.5 text-[11px] font-medium text-[#6e6459] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f]"
+                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white px-2 py-0.5 text-[11px] font-medium text-[#6e6459] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f] dark:bg-[#121428] dark:text-[#cbd0ed] dark:ring-[#2e3159]"
                     >
                       <Volume2 className="h-3 w-3 text-[#e05a1f]" />
                       {speakingIndex === `orig-${idx}` ? "Stop" : "Hear"}
@@ -700,13 +702,13 @@ export function ReaderPanel({
                 {translatedParagraphs.map((para, idx) => (
                   <div
                     key={idx}
-                    className="group rounded-2xl border border-[#f5d5c6] bg-[#fffaf7] p-3.5"
+                    className="group rounded-2xl border border-[#f5d5c6] bg-[#fffaf7] p-3.5 dark:border-[#422a3a] dark:bg-[#1d172c]"
                   >
-                    <p className="text-[15px] leading-7 text-[#171412]">{para}</p>
+                    <p className="text-[15px] leading-7 text-[#171412] dark:text-[#f2f3fc]">{para}</p>
                     <button
                       type="button"
                       onClick={() => void handleSpeak(para, `tr-${idx}`, targetLanguage)}
-                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white px-2 py-0.5 text-[11px] font-medium text-[#6e6459] ring-1 ring-[#f3d4c4] hover:text-[#e05a1f]"
+                      className="mt-2 inline-flex items-center gap-1 rounded-lg bg-white px-2 py-0.5 text-[11px] font-medium text-[#6e6459] ring-1 ring-[#f3d4c4] hover:text-[#e05a1f] dark:bg-[#121428] dark:text-[#cbd0ed] dark:ring-[#3a2a3f]"
                     >
                       <Volume2 className="h-3 w-3 text-[#e05a1f]" />
                       {speakingIndex === `tr-${idx}` ? "Stop" : "Hear Bhasha"}
@@ -726,11 +728,11 @@ export function ReaderPanel({
                       key={idx}
                       className={`rounded-2xl border p-4 transition ${
                         isReading
-                          ? "border-[#e05a1f] bg-[#fff7f2]"
-                          : "border-[#efe8de] bg-[#fcfaf7] hover:bg-white"
+                          ? "border-[#e05a1f] bg-[#fff7f2] dark:bg-[#2a1824]"
+                          : "border-[#efe8de] bg-[#fcfaf7] hover:bg-white dark:border-[#2a2c4f] dark:bg-[#171934] dark:hover:bg-[#1d1f3f]"
                       }`}
                     >
-                      <p className="font-serif text-[15px] leading-7 text-[#1f1b18]">
+                      <p className="font-serif text-[15px] leading-7 text-[#1f1b18] dark:text-[#f0f1fa]">
                         {activeTranslatedText
                           ? para
                           : renderHighlightedParagraph(para, activeConcept)}
@@ -738,7 +740,7 @@ export function ReaderPanel({
                       <button
                         type="button"
                         onClick={() => void handleSpeak(para, key, readingLang)}
-                        className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5c534a] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f]"
+                        className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#5c534a] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f] dark:bg-[#121428] dark:text-[#cbd0ed] dark:ring-[#2e3159]"
                       >
                         <Volume2 className="h-3 w-3 text-[#e05a1f]" />
                         {isReading ? "Stop" : "Listen Paragraph"}
@@ -752,8 +754,8 @@ export function ReaderPanel({
 
           {/* Concept Filter Chips (shown in passage view) */}
           {readerView === "passage" && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#efe8de] bg-[#faf7f2] p-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#7c7166]">
+            <div className="mt-4 flex flex-wrap items-center gap-2 rounded-2xl border border-[#efe8de] bg-[#faf7f2] p-3 dark:border-[#2a2c4f] dark:bg-[#0e1022]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#7c7166] dark:text-[#9fa2c4]">
                 Highlight:
               </span>
               {chapter.concepts.map((c) => {
@@ -766,7 +768,7 @@ export function ReaderPanel({
                     className={`rounded-xl px-2.5 py-1 text-xs font-semibold transition ${
                       isSelected
                         ? "bg-[#e05a1f] text-white"
-                        : "bg-white text-[#171412] ring-1 ring-[#e4dcd0] hover:ring-[#e05a1f]"
+                        : "bg-white text-[#171412] ring-1 ring-[#e4dcd0] hover:ring-[#e05a1f] dark:bg-[#191b38] dark:text-[#e6e7f7] dark:ring-[#2e3159]"
                     }`}
                   >
                     {c.title}
