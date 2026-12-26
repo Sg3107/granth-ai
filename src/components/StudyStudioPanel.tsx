@@ -182,9 +182,9 @@ export function StudyStudioPanel({
   const chapterTheme = getGenreTheme(chapter.genre);
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-3xl border border-[#e4dcd0] bg-white shadow-[0_10px_35px_-15px_rgba(23,20,18,0.08)]">
+    <div className="flex flex-col overflow-hidden rounded-[26px] border border-[#dfd2c0] bg-[#fffdf9] shadow-[0_14px_40px_-18px_rgba(32,21,12,0.14)]">
       {/* Studio Tab Header */}
-      <div className="border-b border-[#efe8de] bg-gradient-to-r from-[#fffaf5] to-white px-4 py-3.5 sm:px-5">
+      <div className="border-b border-[#ece1d2] bg-gradient-to-r from-[#fff9f1] via-[#fffdf9] to-[#f9f3ea] px-4 py-3.5 sm:px-5">
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
@@ -345,7 +345,8 @@ export function StudyStudioPanel({
                       }`}
                     >
                       {/* Front */}
-                      <div className="backface-hidden absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#e4dcd0] bg-gradient-to-br from-[#fcfaf7] via-white to-[#fff5ee]/60 p-6 shadow-sm">
+                      <div className="backface-hidden cover-sheen absolute inset-0 flex flex-col justify-between rounded-3xl border border-[#dfd2c0] bg-gradient-to-br from-[#fffdf8] via-[#fcf7ee] to-[#fff2e6]/70 p-6 shadow-[0_12px_28px_-14px_rgba(27,22,18,0.2)]">
+                        <div className="pointer-events-none absolute inset-x-6 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#d9531e]/35 to-transparent" />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
@@ -477,7 +478,8 @@ export function StudyStudioPanel({
                     return (
                       <div
                         key={idx}
-                        className="rounded-2xl border border-[#e4dcd0] bg-[#fcfaf7] p-4 shadow-2xs"
+                        style={{ animationDelay: `${Math.min(idx, 5) * 60}ms` }}
+                        className="animate-card-deal rounded-2xl border border-[#e2d6c5] bg-[#fcf9f3] p-4 shadow-2xs transition hover:border-[#d3c2ac] hover:bg-white"
                       >
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -599,10 +601,11 @@ export function StudyStudioPanel({
                   return (
                     <div
                       key={item.id}
-                      className={`rounded-2xl border p-4 transition ${
+                      style={{ animationDelay: `${Math.min(idx, 5) * 65}ms` }}
+                      className={`animate-card-deal rounded-2xl border p-4 transition-all duration-200 ${
                         checked
-                          ? "border-emerald-300 bg-emerald-50/40"
-                          : "border-[#e4dcd0] bg-[#fcfaf7] hover:border-[#d3c7b8] hover:bg-white"
+                          ? "border-emerald-300 bg-emerald-50/45 shadow-2xs"
+                          : "border-[#e2d6c5] bg-[#fcf9f3] hover:-translate-y-0.5 hover:border-[#d3c2ac] hover:bg-white hover:shadow-xs"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">

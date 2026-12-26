@@ -14,7 +14,7 @@ export function TelemetryBar({ entries, apiConfigured }: TelemetryBarProps) {
   const has402Fallback = entries.some((e) => e.step.includes("402"));
 
   return (
-    <footer className="border-t border-[#e5ddd1] bg-[#181512] px-4 py-2.5 text-xs text-[#c7beb4]">
+    <footer className="border-t border-[#3b2f26] bg-gradient-to-r from-[#1c1510] via-[#231a14] to-[#1c1510] px-4 py-3 text-xs text-[#cfc4b6]">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <span

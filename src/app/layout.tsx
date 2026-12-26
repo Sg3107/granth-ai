@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "GranthAI (Smriti) — Voice & Active Recall Reading Companion",
+  title: "GranthAI (Smriti) — Literary Book Sanctuary & Active Recall",
   description:
-    "Read in any Indian language, speak your Feynman summary in Hinglish/Teluglish, and get instant calibrated recall scoring powered by the 5-product Sarvam AI stack.",
+    "Read full PDFs in a tactile 3D book sanctuary, translate across Indian languages, speak your Feynman recall, and master every page with Sarvam AI.",
 };
 
 export default function RootLayout({

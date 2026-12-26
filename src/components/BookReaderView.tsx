@@ -3,17 +3,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  Bookmark,
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Coffee,
+  Feather,
   FileUp,
   Languages,
   Library,
   Loader2,
+  Moon,
   Plus,
   Search,
   Sparkles,
   Square,
+  Sun,
   Trash2,
   Volume2,
   X,
@@ -126,6 +131,7 @@ export function BookReaderView({
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
   const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
+  const [paperTheme, setPaperTheme] = useState<"parchment" | "sepia" | "evening">("parchment");
   const [speakingPage, setSpeakingPage] = useState<"left" | "right" | null>(null);
   const [translatingSpread, setTranslatingSpread] = useState(false);
   const [analyzingSpread, setAnalyzingSpread] = useState(false);
@@ -587,44 +593,73 @@ export function BookReaderView({
         : "text-[15.5px] leading-[1.85]";
 
   if (mode === "shelf") {
+    const totalPagesAcrossShelf = books.reduce(
+      (sum, b) => sum + (b.pages?.length ?? paginateTextIntoBookPages(b.originalText).length),
+      0
+    );
+    const bookmarkedCount = books.filter((b) => (b.lastReadSpread ?? 0) > 0).length;
+
     return (
-      <section className="space-y-6">
-        {/* Bookshelf Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#e4dcd0] bg-white px-6 py-5 shadow-xs">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e05a1f] to-[#f07d38] text-white shadow-sm">
-              <Library className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="font-serif text-2xl font-bold text-[#171412]">
-                Your GranthAI Bookshelf
-              </h2>
-              <p className="text-xs text-[#665e56]">
-                Load full PDFs (all pages, ₹0) to read from cover to cover, then tap AI whenever you want cards, key takeaways, or voice recall.
-              </p>
-            </div>
-          </div>
+      <section className="animate-book-bloom space-y-6">
+        {/* Literary Sanctuary Welcome Banner & Toolbar */}
+        <div className="relative overflow-hidden rounded-[28px] border border-[#dfd2c0] bg-gradient-to-br from-[#fffdf9] via-[#fbf5eb] to-[#f4eadb] px-6 py-6 shadow-[0_14px_40px_-18px_rgba(32,21,12,0.16)]">
+          <div className="pointer-events-none absolute -top-16 -right-12 h-52 w-52 rounded-full bg-[#e05a1f]/8 blur-2xl" />
+          <div className="relative flex flex-wrap items-center justify-between gap-5">
+            <div className="flex items-start gap-4">
+              <div className="animate-book-breath flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8c3111] via-[#d9531e] to-[#eba049] text-[#fffaf2] shadow-[0_10px_22px_-8px_rgba(217,83,30,0.6)] ring-1 ring-[#f6d0a4]/50">
+                <Library className="h-6 w-6" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-serif text-2xl font-bold tracking-tight text-[#1b1612] sm:text-[26px]">
+                    Your GranthAI Bookshelf
+                  </h2>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#fff0e6] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#b34213] ring-1 ring-[#f1cfb8]">
+                    <Feather className="h-3 w-3" /> Reader&apos;s Sanctuary
+                  </span>
+                </div>
+                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-[#675a4e]">
+                  &ldquo;There is no friend as loyal as a book.&rdquo; — Import full PDFs (₹0 local extraction), read in a 3D hardcover spread, and summon Sarvam AI whenever a page sparks your curiosity.
+                </p>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative">
-              <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#8a7f73]" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter books or subjects..."
-                className="w-56 rounded-full border border-[#dfd7cb] bg-[#faf7f2] py-1.5 pr-3 pl-8 text-xs outline-none focus:border-[#e05a1f] focus:bg-white"
-              />
+                {books.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#5b4f43]">
+                    <span className="rounded-full bg-white/90 px-3 py-0.5 ring-1 ring-[#e2d6c4]">
+                      {books.length} {books.length === 1 ? "Volume" : "Volumes"}
+                    </span>
+                    <span className="rounded-full bg-white/90 px-3 py-0.5 font-mono ring-1 ring-[#e2d6c4]">
+                      {totalPagesAcrossShelf} Total Pages
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-white/90 px-3 py-0.5 ring-1 ring-[#e2d6c4]">
+                      <Bookmark className="h-3 w-3 text-[#c62c22]" />
+                      {bookmarkedCount} Bookmarked
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowImporter((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#171412] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:-translate-y-0.5 hover:bg-[#2d2723]"
-            >
-              {showImporter ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-              {showImporter ? "Close Importer" : "Import Full PDF / Book"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-2.5 left-3.5 h-3.5 w-3.5 text-[#8a7d6f]" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search title, author, subject..."
+                  className="w-60 rounded-full border border-[#dcd0be] bg-white/95 py-2 pr-3.5 pl-9 text-xs text-[#1b1612] shadow-2xs outline-none transition focus:border-[#d9531e] focus:ring-2 focus:ring-[#fde2d4]"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowImporter((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#241b15] to-[#3a2c22] px-4.5 py-2 text-xs font-bold text-[#fffaf2] shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+              >
+                {showImporter ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5 text-[#ffaa78]" />}
+                {showImporter ? "Close Book Press" : "Import Full PDF / Book"}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -783,26 +818,26 @@ export function BookReaderView({
           </div>
         )}
 
-        {/* 3D Bookshelf Grid */}
-        <div className="rounded-3xl border border-[#dfd5c7] bg-gradient-to-b from-[#efe8dc] to-[#e4dac9] p-6 shadow-inner">
+        {/* Wooden 3D Bookshelf */}
+        <div className="relative overflow-hidden rounded-[30px] border border-[#d6c4aa] bg-gradient-to-b from-[#ebe0cf] via-[#e3d4be] to-[#d9c6ab] p-6 shadow-inner sm:p-8">
           {filteredBooks.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#cfc3b2] bg-[#faf7f2]/80 px-6 py-14 text-center">
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#fff0e8] text-[#e05a1f]">
-                <BookOpen className="h-6 w-6" />
+            <div className="animate-book-bloom relative flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-[#c9b89f] bg-[#fffcf7]/85 px-6 py-16 text-center shadow-xs">
+              <div className="animate-book-breath mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#fff0e6] to-[#fde0cc] text-[#d9531e] shadow-sm ring-1 ring-[#f2cdb4]">
+                <BookOpen className="h-8 w-8" />
               </div>
-              <h3 className="font-serif text-xl font-bold text-[#171412]">
-                {books.length === 0 ? "Your Bookshelf Is Empty" : "No Matching Books"}
+              <h3 className="font-serif text-2xl font-bold text-[#1b1612]">
+                {books.length === 0 ? "Your Wooden Shelf Awaits Its First Story" : "No Matching Volumes"}
               </h3>
-              <p className="mt-1 max-w-md text-xs leading-relaxed text-[#665e56]">
+              <p className="mt-2 max-w-md text-xs leading-relaxed text-[#675a4e]">
                 {books.length === 0
-                  ? "Import any PDF book or study notes from your computer to read in 3D with page-turn animations and analyze any page range with Sarvam AI."
+                  ? "Import any PDF book or study notes from your computer to hold it in a tactile 3D hardcover spread with smooth page-turns, warm lighting, and on-demand Sarvam AI insights."
                   : "No uploaded books matched your search filter."}
               </p>
               {books.length === 0 && (
                 <button
                   type="button"
                   onClick={() => setShowImporter(true)}
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#e05a1f] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#c84d17]"
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-[#d9531e] to-[#c24212] px-6 py-2.5 text-xs font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
                 >
                   <Plus className="h-4 w-4" />
                   Import Your First Book / PDF
@@ -810,82 +845,123 @@ export function BookReaderView({
               )}
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {filteredBooks.map((book) => {
-                const theme = COVER_STYLES[book.coverTheme ?? "saffron"];
-                const pagesCount =
-                  book.pages?.length ?? paginateTextIntoBookPages(book.originalText).length;
-                const bookmarkPage = (book.lastReadSpread ?? 0) * 2 + 1;
+            <div className="space-y-8">
+              <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+                {filteredBooks.map((book, idx) => {
+                  const theme = COVER_STYLES[book.coverTheme ?? "saffron"];
+                  const pagesCount =
+                    book.pages?.length ?? paginateTextIntoBookPages(book.originalText).length;
+                  const bookmarkPage = (book.lastReadSpread ?? 0) * 2 + 1;
+                  const isBookmarked = bookmarkPage > 1;
 
-                return (
-                  <div
-                    key={book.id}
-                    onClick={() => openBook(book)}
-                    className="group relative flex h-80 cursor-pointer flex-col justify-between overflow-hidden rounded-r-2xl rounded-l-md bg-gradient-to-br p-5 text-white shadow-[8px_12px_24px_-8px_rgba(23,20,18,0.45)] transition duration-300 hover:-translate-y-2 hover:shadow-[12px_18px_32px_-8px_rgba(23,20,18,0.55)]"
-                  >
-                    <div className={`absolute inset-0 bg-gradient-to-br ${theme.bg}`} />
-                    <div className={`absolute inset-y-0 left-0 w-4 ${theme.spine} opacity-90`} />
-                    <div className="absolute inset-y-0 left-4 w-1 bg-white/15" />
+                  return (
+                    <div
+                      key={book.id}
+                      style={{ animationDelay: `${Math.min(idx, 6) * 70}ms` }}
+                      onClick={() => openBook(book)}
+                      className="animate-card-deal group relative flex h-[340px] cursor-pointer transition-transform duration-300 hover:-translate-y-2.5 hover:-rotate-1"
+                    >
+                      {/* Hardcover Front + Spine */}
+                      <div className="book-volume-3d cover-sheen relative flex flex-1 flex-col justify-between overflow-hidden rounded-r-2xl rounded-l-[5px] p-5 text-white transition-all duration-300">
+                        <div className={`absolute inset-0 bg-gradient-to-br ${theme.bg}`} />
+                        {/* Leather Spine & Raised Embossed Bands */}
+                        <div className={`absolute inset-y-0 left-0 w-4 ${theme.spine} opacity-95`} />
+                        <div className="absolute inset-y-0 left-4 w-[2px] bg-black/25" />
+                        <div className="absolute inset-y-0 left-[18px] w-px bg-white/15" />
 
-                    <div className="relative z-10 pl-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${theme.badge}`}
-                        >
-                          {book.subject}
-                        </span>
-                        {onDeleteBook && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDeleteBook(book.id);
-                            }}
-                            className="rounded-lg p-1 text-white/60 hover:bg-white/15 hover:text-white"
-                            title="Remove book"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                        {/* Gold-foil decorative border frame */}
+                        <div className="pointer-events-none absolute inset-y-3 right-3 left-6 rounded-r-xl border border-[#f5d38c]/25" />
+
+                        {/* Dangling Satin Ribbon Bookmark for actively read volumes */}
+                        {isBookmarked && (
+                          <div className="animate-ribbon-sway pointer-events-none absolute -top-0.5 right-6 z-20 flex flex-col items-center">
+                            <div className="h-9 w-3.5 bg-gradient-to-b from-[#b8251c] to-[#871710] shadow-md ring-1 ring-[#f4c987]/35" />
+                            <div className="h-0 w-0 border-x-[7px] border-t-[5px] border-x-transparent border-t-[#871710]" />
+                          </div>
                         )}
+
+                        <div className="relative z-10 pl-3.5 pt-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-xs ${theme.badge}`}
+                            >
+                              {book.subject}
+                            </span>
+                            {onDeleteBook && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onDeleteBook(book.id);
+                                }}
+                                className="rounded-lg p-1 text-white/60 transition hover:bg-white/15 hover:text-white"
+                                title="Remove book"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          <h3 className="mt-5 line-clamp-3 font-serif text-xl font-bold leading-snug text-[#fffaf2] drop-shadow-xs">
+                            {book.title}
+                          </h3>
+                          <p className="mt-2 text-xs italic text-white/75">
+                            {book.author ?? "GranthAI Edition"}
+                          </p>
+                        </div>
+
+                        <div className="relative z-10 space-y-3 pl-3.5">
+                          <div className="flex items-center justify-between border-t border-white/15 pt-3 text-[11px] text-white/85">
+                            <span className="font-mono">
+                              {pagesCount}p{book.hasPdf ? " · PDF" : ""}
+                            </span>
+                            <span className="inline-flex items-center gap-1">
+                              {isBookmarked ? (
+                                <>
+                                  <Bookmark className="h-3 w-3 fill-[#ffca7a] text-[#ffca7a]" />
+                                  p.{bookmarkPage}
+                                </>
+                              ) : (
+                                "Ready to open"
+                              )}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#fffdf8]/95 px-3 py-2 text-xs font-bold text-[#1b1612] shadow-xs transition group-hover:bg-white">
+                              <BookOpen className="h-3.5 w-3.5 text-[#d9531e]" />
+                              {isBookmarked ? "Resume" : "Read Book"}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSelectBook(book.id);
+                                onOpenStudyStudio(book.id);
+                              }}
+                              className="rounded-xl bg-black/30 px-3 py-2 text-xs font-semibold text-white ring-1 ring-white/25 transition hover:bg-black/45"
+                            >
+                              AI Study
+                            </button>
+                          </div>
+                        </div>
                       </div>
 
-                      <h3 className="mt-4 font-serif text-xl font-bold leading-snug text-[#fffaf2] drop-shadow-xs">
-                        {book.title}
-                      </h3>
-                      <p className="mt-1.5 text-xs text-white/75">{book.author ?? "GranthAI Volume"}</p>
+                      {/* Visible Cream Page-Block Edge */}
+                      <div className="book-pages-edge my-1.5 w-2.5 shrink-0 rounded-r-sm border-y border-r border-[#cbbba2] shadow-inner" />
                     </div>
+                  );
+                })}
+              </div>
 
-                    <div className="relative z-10 space-y-3 pl-3">
-                      <div className="flex items-center justify-between border-t border-white/15 pt-3 text-[11px] text-white/80">
-                        <span>
-                          {pagesCount} pages{book.hasPdf ? " · PDF+Text" : ""}
-                        </span>
-                        <span>
-                          {bookmarkPage > 1 ? `Bookmark: p.${bookmarkPage}` : "Unread"}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/95 px-3 py-2 text-xs font-bold text-[#171412] transition group-hover:bg-white">
-                          <BookOpen className="h-3.5 w-3.5 text-[#e05a1f]" />
-                          {bookmarkPage > 1 ? "Resume Book" : "Open Book"}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onSelectBook(book.id);
-                            onOpenStudyStudio(book.id);
-                          }}
-                          className="rounded-xl bg-black/25 px-3 py-2 text-xs font-semibold text-white ring-1 ring-white/25 hover:bg-black/40"
-                        >
-                          AI Study
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+              {/* Realistic Warm Oak Library Shelf Ledge */}
+              <div className="wood-shelf-ledge relative h-5 w-full rounded-xl">
+                <div className="mx-auto flex h-full max-w-xs items-center justify-center">
+                  <span className="rounded-full border border-[#d4af66]/50 bg-[#2d1e13]/85 px-3 py-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[#efd08e]">
+                    Personal Reading Collection
+                  </span>
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -985,6 +1061,34 @@ export function BookReaderView({
             <Search className="h-3.5 w-3.5" />
             Find
           </button>
+
+          {/* Reading Lighting Ambiance Switcher */}
+          <div className="inline-flex rounded-xl border border-[#dfd7cb] bg-[#faf7f2] p-0.5 text-xs" title="Reading Lighting">
+            {(
+              [
+                { id: "parchment", label: "Day", icon: Sun },
+                { id: "sepia", label: "Tea", icon: Coffee },
+                { id: "evening", label: "Night", icon: Moon },
+              ] as const
+            ).map((l) => {
+              const Icon = l.icon;
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => setPaperTheme(l.id)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold transition ${
+                    paperTheme === l.id
+                      ? "bg-[#1b1612] text-white shadow-xs"
+                      : "text-[#6b5f54] hover:text-[#1b1612]"
+                  }`}
+                >
+                  <Icon className="h-3 w-3" />
+                  <span className="hidden sm:inline">{l.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
           {/* Font Scale */}
           <div className="inline-flex rounded-xl border border-[#dfd7cb] bg-[#faf7f2] p-0.5 text-xs">
@@ -1194,6 +1298,7 @@ export function BookReaderView({
             bookTitle={activeBook?.title ?? "PDF Book"}
             subject={activeBook?.subject ?? "Original PDF"}
             spreadIndex={safeSpread}
+            lighting={paperTheme}
             onSpreadChange={(next) => {
               setSpreadIndex(next);
               if (activeBook) onUpdateBook({ ...activeBook, lastReadSpread: next });
@@ -1203,12 +1308,35 @@ export function BookReaderView({
         </div>
       ) : (
         /* 3D Hardcover Open Book */
-        <div className="book-perspective relative mx-auto max-w-[1160px]">
-          <div className="relative rounded-[28px] bg-gradient-to-b from-[#332720] to-[#231a15] p-3 shadow-[0_24px_60px_-15px_rgba(23,20,18,0.45)] sm:p-5">
-            <div className="relative overflow-hidden rounded-2xl border border-[#d6cbbd] bg-[#fdfaf3] shadow-inner">
+        <div className="book-perspective animate-book-bloom relative mx-auto max-w-[1160px]">
+          <div className="relative rounded-[30px] bg-gradient-to-b from-[#3d2b20] via-[#2c1f17] to-[#1e140f] p-3.5 shadow-[0_28px_65px_-14px_rgba(23,16,11,0.52)] ring-1 ring-[#c9973b]/25 sm:p-5">
+            {/* Realistic Stacked Page Edges */}
+            <div className="book-pages-edge pointer-events-none absolute inset-y-6 left-2 hidden w-2 rounded-l-md opacity-85 sm:block" />
+            <div className="book-pages-edge pointer-events-none absolute inset-y-6 right-2 hidden w-2 rounded-r-md opacity-85 sm:block" />
+
+            {/* Satin Bookmark Ribbon */}
+            <div
+              className="animate-ribbon-sway pointer-events-none absolute top-0 left-1/2 z-30 hidden -translate-x-1/2 md:flex flex-col items-center"
+              title={`${Math.round(((rightText ? rightPageNum + 1 : leftPageNum + 1) / Math.max(1, bookPages.length)) * 100)}% read`}
+            >
+              <div className="h-11 w-4 rounded-b-sm bg-gradient-to-b from-[#a6221b] via-[#c62c22] to-[#8f1812] shadow-md ring-1 ring-[#f2b880]/40" />
+              <div className="h-0 w-0 border-x-[8px] border-t-[6px] border-x-transparent border-t-[#8f1812]" />
+            </div>
+
+            <div
+              className={`relative overflow-hidden rounded-2xl border shadow-inner transition-colors duration-300 ${
+                paperTheme === "sepia"
+                  ? "border-[#d6c2a2] bg-[#f3e6ce] text-[#2a1f16]"
+                  : paperTheme === "evening"
+                    ? "border-[#3c3027] bg-[#211b17] text-[#e8dfd2]"
+                    : "border-[#d6cbbd] bg-[#fdfaf2] text-[#1e1a17]"
+              }`}
+            >
               <div className="grid min-h-[540px] md:grid-cols-2">
                 {/* LEFT PAGE */}
-                <div className="book-gutter-left relative flex flex-col justify-between border-b border-[#e8dfd2] p-7 sm:p-10 md:border-r md:border-b-0">
+                <div
+                  className={`${paperTheme === "evening" ? "book-gutter-left-dark border-[#3a2f26]" : "book-gutter-left border-[#e8dfd2]"} relative flex flex-col justify-between border-b p-7 sm:p-10 md:border-r md:border-b-0`}
+                >
                   <div>
                     <div className="mb-5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-widest text-[#94897c]">
                       <span className="truncate">{activeBook?.title}</span>
@@ -1230,9 +1358,9 @@ export function BookReaderView({
                     </div>
 
                     <div
-                      className={`max-h-[430px] overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass} ${
+                      className={`max-h-[430px] overflow-y-auto pr-2 font-serif whitespace-pre-line ${textSizeClass} ${
                         leftPageNum === 0
-                          ? "first-letter:float-left first-letter:mr-2.5 first-letter:font-serif first-letter:text-5xl first-letter:font-bold first-letter:leading-[0.88] first-letter:text-[#e05a1f]"
+                          ? "first-letter:float-left first-letter:mr-2.5 first-letter:font-serif first-letter:text-5xl first-letter:font-bold first-letter:leading-[0.88] first-letter:text-[#d9531e]"
                           : ""
                       }`}
                     >
@@ -1245,7 +1373,11 @@ export function BookReaderView({
                       type="button"
                       disabled={safeSpread === 0 || Boolean(flipDirection)}
                       onClick={() => triggerPageTurn("prev")}
-                      className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold text-[#524a42] transition hover:bg-[#f2ece3] disabled:opacity-30"
+                      className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold transition disabled:opacity-30 ${
+                        paperTheme === "evening"
+                          ? "text-[#dfd4c5] hover:bg-white/10"
+                          : "text-[#524a42] hover:bg-[#f2ece3]"
+                      }`}
                     >
                       <ChevronLeft className="h-4 w-4" /> Prev Page
                     </button>
@@ -1254,7 +1386,9 @@ export function BookReaderView({
                 </div>
 
                 {/* RIGHT PAGE */}
-                <div className="book-gutter-right relative flex flex-col justify-between p-7 sm:p-10">
+                <div
+                  className={`${paperTheme === "evening" ? "book-gutter-right-dark" : "book-gutter-right"} relative flex flex-col justify-between p-7 sm:p-10`}
+                >
                   <div>
                     <div className="mb-5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-widest text-[#94897c]">
                       <span>{activeBook?.subject}</span>
@@ -1279,12 +1413,12 @@ export function BookReaderView({
 
                     {rightText ? (
                       <div
-                        className={`max-h-[430px] overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass}`}
+                        className={`max-h-[430px] overflow-y-auto pr-2 font-serif whitespace-pre-line ${textSizeClass}`}
                       >
                         {rightText}
                       </div>
                     ) : (
-                      <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e4dcd0] bg-[#faf7f2] p-6 text-center">
+                      <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-[#e4dcd0] bg-[#faf7f2] p-6 text-center text-[#171412]">
                         <Sparkles className="mb-2 h-6 w-6 text-[#e05a1f]" />
                         <p className="font-serif text-base font-bold text-[#171412]">
                           End of Book
@@ -1311,7 +1445,11 @@ export function BookReaderView({
                       type="button"
                       disabled={safeSpread >= totalSpreads - 1 || Boolean(flipDirection)}
                       onClick={() => triggerPageTurn("next")}
-                      className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold text-[#524a42] transition hover:bg-[#f2ece3] disabled:opacity-30"
+                      className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold transition disabled:opacity-30 ${
+                        paperTheme === "evening"
+                          ? "text-[#dfd4c5] hover:bg-white/10"
+                          : "text-[#524a42] hover:bg-[#f2ece3]"
+                      }`}
                     >
                       Next Page <ChevronRight className="h-4 w-4" />
                     </button>
@@ -1319,12 +1457,12 @@ export function BookReaderView({
                 </div>
               </div>
 
-              <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-[#d6cbbd] shadow-[0_0_18px_rgba(23,20,18,0.22)] md:block" />
+              <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-[#d6cbbd] shadow-[0_0_20px_rgba(23,20,18,0.28)] md:block" />
 
               {/* 3D Animated Page-Turn Leaf */}
               {flipDirection === "next" && (
-                <div className="animate-page-next pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-1/2 border-l border-[#dfd5c7] bg-[#fdfaf3] p-10 md:block">
-                  <div className="backface-hidden font-serif text-[#1e1a17]/70 whitespace-pre-line text-[15px] leading-7">
+                <div className="animate-page-next pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-1/2 border-l border-[#dfd5c7] bg-[#fdfaf3] p-10 text-[#1e1a17]/75 md:block">
+                  <div className="backface-hidden font-serif whitespace-pre-line text-[15px] leading-7">
                     {rightRawText.slice(0, 900)}
                   </div>
                   <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#f6f0e4] p-10" />
@@ -1332,8 +1470,8 @@ export function BookReaderView({
               )}
 
               {flipDirection === "prev" && (
-                <div className="animate-page-prev pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-1/2 border-r border-[#dfd5c7] bg-[#fdfaf3] p-10 md:block">
-                  <div className="backface-hidden font-serif text-[#1e1a17]/70 whitespace-pre-line text-[15px] leading-7">
+                <div className="animate-page-prev pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-1/2 border-r border-[#dfd5c7] bg-[#fdfaf3] p-10 text-[#1e1a17]/75 md:block">
+                  <div className="backface-hidden font-serif whitespace-pre-line text-[15px] leading-7">
                     {leftRawText.slice(0, 900)}
                   </div>
                   <div className="backface-hidden rotate-y-180 absolute inset-0 bg-[#f6f0e4] p-10" />
@@ -1342,9 +1480,9 @@ export function BookReaderView({
             </div>
           </div>
 
-          {/* Scrubber Slider for Fast Multi-Page Navigation */}
+          {/* Scrubber Slider with Live Reading Progress */}
           {totalSpreads > 1 && (
-            <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e4dcd0] bg-white px-4 py-2">
+            <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e4dcd0] bg-[#fffdf9] px-4 py-2.5 shadow-2xs">
               <span className="font-mono text-[11px] font-semibold text-[#7a7167]">p.1</span>
               <input
                 type="range"
@@ -1356,8 +1494,11 @@ export function BookReaderView({
                   setSpreadIndex(idx);
                   if (activeBook) onUpdateBook({ ...activeBook, lastReadSpread: idx });
                 }}
-                className="flex-1 accent-[#e05a1f]"
+                className="flex-1 accent-[#d9531e]"
               />
+              <span className="rounded-full bg-[#fff0e6] px-2 py-0.5 font-mono text-[10px] font-bold text-[#c24514]">
+                {Math.round(((rightText ? rightPageNum + 1 : leftPageNum + 1) / Math.max(1, bookPages.length)) * 100)}%
+              </span>
               <span className="font-mono text-[11px] font-semibold text-[#7a7167]">
                 p.{bookPages.length}
               </span>

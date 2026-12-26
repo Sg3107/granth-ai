@@ -296,11 +296,11 @@ export function ReaderPanel({
   const readingLang = activeTranslatedText ? targetLanguage : chapter.sourceLanguage;
 
   return (
-    <section className="flex flex-col overflow-hidden rounded-3xl border border-[#e4dcd0] bg-white shadow-[0_10px_35px_-15px_rgba(23,20,18,0.08)]">
+    <section className="flex flex-col overflow-hidden rounded-[26px] border border-[#dfd2c0] bg-[#fffdf9] shadow-[0_14px_40px_-18px_rgba(32,21,12,0.14)]">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#efe8de] bg-gradient-to-r from-[#fffaf5] to-white px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ece1d2] bg-gradient-to-r from-[#fff9f1] via-[#fffdf9] to-[#f9f3ea] px-5 py-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e05a1f] to-[#f07d38] text-white shadow-sm">
+          <div className="animate-book-breath flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8c3111] via-[#d9531e] to-[#e98c38] text-white shadow-sm ring-1 ring-[#f6d0a4]/40">
             <BookOpen className="h-5 w-5" />
           </div>
           <div>
@@ -587,10 +587,11 @@ export function ReaderPanel({
                   return (
                     <div
                       key={c.id}
-                      className={`rounded-2xl border p-4 transition ${
+                      style={{ animationDelay: `${Math.min(idx, 5) * 60}ms` }}
+                      className={`animate-card-deal rounded-2xl border p-4 transition-all duration-200 ${
                         checked
-                          ? "border-emerald-300 bg-emerald-50/40"
-                          : "border-[#e6dfd5] bg-[#fcfaf7] hover:border-[#d4c7b8] hover:bg-white"
+                          ? "border-emerald-300 bg-emerald-50/45 shadow-2xs"
+                          : "border-[#e4d9c8] bg-[#fcf9f3] hover:-translate-y-0.5 hover:border-[#d3c2ac] hover:bg-white hover:shadow-xs"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3">

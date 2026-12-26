@@ -223,10 +223,10 @@ export function CommuteDeck({
                     >
                       {/* Front Face (Question) */}
                       <div
-                        className={`backface-hidden absolute inset-0 flex flex-col justify-between rounded-2xl border p-4 shadow-xs ${
+                        className={`backface-hidden cover-sheen absolute inset-0 flex flex-col justify-between rounded-2xl border p-4 shadow-xs ${
                           isActive
                             ? "border-[#e05a1f] bg-[#fff8f3] ring-2 ring-[#fde2d4]"
-                            : "border-[#e4dcd0] bg-[#fcfaf7] hover:border-[#d3c7b8]"
+                            : "border-[#dfd2c0] bg-gradient-to-br from-[#fffdf8] to-[#faf4ea] hover:border-[#d3c2ac]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">

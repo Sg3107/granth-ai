@@ -12,6 +12,7 @@ interface PdfBookSpreadProps {
   onSpreadChange: (nextSpread: number) => void;
   onStudySpread?: () => void;
   compact?: boolean;
+  lighting?: "parchment" | "sepia" | "evening";
 }
 
 export function PdfBookSpread({
@@ -22,6 +23,7 @@ export function PdfBookSpread({
   onSpreadChange,
   onStudySpread,
   compact = false,
+  lighting = "parchment",
 }: PdfBookSpreadProps) {
   const [pdfDoc, setPdfDoc] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
@@ -171,16 +173,43 @@ export function PdfBookSpread({
 
   const leftImg = pageImages[leftPageNum];
   const rightImg = rightPageNum > 0 && rightPageNum <= numPages ? pageImages[rightPageNum] : undefined;
+  const progressPct = Math.min(100, Math.round(((rightPageNum > 0 && rightPageNum <= numPages ? rightPageNum : leftPageNum) / Math.max(1, numPages)) * 100));
+
+  const paperTone =
+    lighting === "sepia"
+      ? "bg-[#f3e6ce] border-[#d6c2a2]"
+      : lighting === "evening"
+        ? "bg-[#211b17] border-[#3d3128] text-[#e8dfd2]"
+        : "bg-[#fdfaf2] border-[#d6cbbd]";
 
   return (
-    <div className="book-perspective relative mx-auto max-w-[1160px]">
-      <div className="relative rounded-[28px] bg-gradient-to-b from-[#332720] to-[#231a15] p-3 shadow-[0_24px_60px_-15px_rgba(23,20,18,0.45)] sm:p-5">
-        <div className="relative overflow-hidden rounded-2xl border border-[#d6cbbd] bg-[#fdfaf3] shadow-inner">
+    <div className="book-perspective animate-book-bloom relative mx-auto max-w-[1160px]">
+      <div className="relative rounded-[30px] bg-gradient-to-b from-[#3d2b20] via-[#2c1f17] to-[#1e140f] p-3.5 shadow-[0_28px_65px_-14px_rgba(23,16,11,0.52)] ring-1 ring-[#c9973b]/25 sm:p-5">
+        {/* Stacked Page Edges Left & Right */}
+        <div className="book-pages-edge pointer-events-none absolute inset-y-6 left-2 hidden w-2 rounded-l-md opacity-85 sm:block" />
+        <div className="book-pages-edge pointer-events-none absolute inset-y-6 right-2 hidden w-2 rounded-r-md opacity-85 sm:block" />
+
+        {/* Satin Bookmark Ribbon */}
+        {!compact && (
+          <div
+            className="animate-ribbon-sway pointer-events-none absolute top-0 left-1/2 z-30 hidden -translate-x-1/2 md:flex flex-col items-center"
+            title={`${progressPct}% read`}
+          >
+            <div className="h-10 w-4 rounded-b-sm bg-gradient-to-b from-[#a6221b] via-[#c62c22] to-[#8f1812] shadow-md ring-1 ring-[#f2b880]/40" />
+            <div className="h-0 w-0 border-x-[8px] border-t-[6px] border-x-transparent border-t-[#8f1812]" />
+          </div>
+        )}
+
+        <div className={`relative overflow-hidden rounded-2xl border shadow-inner transition-colors duration-300 ${paperTone}`}>
           <div className={`grid min-h-[540px] ${compact ? "grid-cols-1" : "md:grid-cols-2"}`}>
             {/* LEFT PDF PAGE */}
             <div
-              className={`book-gutter-left relative flex flex-col justify-between p-4 sm:p-6 ${
-                compact ? "" : "border-b border-[#e8dfd2] md:border-r md:border-b-0"
+              className={`${lighting === "evening" ? "book-gutter-left-dark" : "book-gutter-left"} relative flex flex-col justify-between p-4 sm:p-6 ${
+                compact
+                  ? ""
+                  : lighting === "evening"
+                    ? "border-b border-[#3a2f26] md:border-r md:border-b-0"
+                    : "border-b border-[#e8dfd2] md:border-r md:border-b-0"
               }`}
             >
               <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-[#94897c]">
@@ -193,7 +222,13 @@ export function PdfBookSpread({
                   <img
                     src={leftImg}
                     alt={`PDF Page ${leftPageNum}`}
-                    className="max-h-[560px] w-auto object-contain select-none"
+                    className={`max-h-[560px] w-auto object-contain select-none transition duration-300 ${
+                      lighting === "sepia"
+                        ? "sepia-[0.22] contrast-[0.98]"
+                        : lighting === "evening"
+                          ? "brightness-[0.92] contrast-[1.02]"
+                          : ""
+                    }`}
                   />
                 ) : (
                   <div className="flex h-96 items-center justify-center text-xs text-[#8a7f73]">
@@ -208,7 +243,11 @@ export function PdfBookSpread({
                   type="button"
                   disabled={safeSpread === 0 || Boolean(flipDirection)}
                   onClick={() => triggerTurn("prev")}
-                  className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold text-[#524a42] transition hover:bg-[#f2ece3] disabled:opacity-30"
+                  className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold transition disabled:opacity-30 ${
+                    lighting === "evening"
+                      ? "text-[#dfd4c5] hover:bg-white/10"
+                      : "text-[#524a42] hover:bg-[#f2ece3]"
+                  }`}
                 >
                   <ChevronLeft className="h-4 w-4" /> Prev Page
                 </button>
@@ -217,7 +256,11 @@ export function PdfBookSpread({
                     type="button"
                     disabled={safeSpread >= totalSpreads - 1 || Boolean(flipDirection)}
                     onClick={() => triggerTurn("next")}
-                    className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold text-[#524a42] transition hover:bg-[#f2ece3] disabled:opacity-30"
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold transition disabled:opacity-30 ${
+                      lighting === "evening"
+                        ? "text-[#dfd4c5] hover:bg-white/10"
+                        : "text-[#524a42] hover:bg-[#f2ece3]"
+                    }`}
                   >
                     Next Page <ChevronRight className="h-4 w-4" />
                   </button>
@@ -231,7 +274,7 @@ export function PdfBookSpread({
 
             {/* RIGHT PDF PAGE (Desktop 2-Page Spread) */}
             {!compact && (
-              <div className="book-gutter-right relative flex flex-col justify-between p-4 sm:p-6">
+              <div className={`${lighting === "evening" ? "book-gutter-right-dark" : "book-gutter-right"} relative flex flex-col justify-between p-4 sm:p-6`}>
                 <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-[#94897c]">
                   <span>{subject}</span>
                   {rightPageNum <= numPages && <span className="font-mono">PDF p.{rightPageNum}</span>}
@@ -243,7 +286,13 @@ export function PdfBookSpread({
                       <img
                         src={rightImg}
                         alt={`PDF Page ${rightPageNum}`}
-                        className="max-h-[560px] w-auto object-contain select-none"
+                        className={`max-h-[560px] w-auto object-contain select-none transition duration-300 ${
+                          lighting === "sepia"
+                            ? "sepia-[0.22] contrast-[0.98]"
+                            : lighting === "evening"
+                              ? "brightness-[0.92] contrast-[1.02]"
+                              : ""
+                        }`}
                       />
                     ) : (
                       <div className="flex h-96 items-center justify-center text-xs text-[#8a7f73]">
@@ -257,7 +306,7 @@ export function PdfBookSpread({
                     <Sparkles className="mb-2 h-6 w-6 text-[#e05a1f]" />
                     <p className="font-serif text-base font-bold text-[#171412]">End of PDF</p>
                     <p className="mt-1 text-xs text-[#665e56]">
-                      Ready to generate cards, quiz, and voice recall?
+                      Ready to generate cards, key takeaways, and voice recall?
                     </p>
                     {onStudySpread && (
                       <button
@@ -279,7 +328,11 @@ export function PdfBookSpread({
                     type="button"
                     disabled={safeSpread >= totalSpreads - 1 || Boolean(flipDirection)}
                     onClick={() => triggerTurn("next")}
-                    className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold text-[#524a42] transition hover:bg-[#f2ece3] disabled:opacity-30"
+                    className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-1 font-semibold transition disabled:opacity-30 ${
+                      lighting === "evening"
+                        ? "text-[#dfd4c5] hover:bg-white/10"
+                        : "text-[#524a42] hover:bg-[#f2ece3]"
+                    }`}
                   >
                     Next Page <ChevronRight className="h-4 w-4" />
                   </button>
@@ -289,7 +342,7 @@ export function PdfBookSpread({
           </div>
 
           {!compact && (
-            <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-[#d6cbbd] shadow-[0_0_18px_rgba(23,20,18,0.22)] md:block" />
+            <div className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-px -translate-x-1/2 bg-[#d6cbbd] shadow-[0_0_20px_rgba(23,20,18,0.28)] md:block" />
           )}
 
           {/* 3D Animated Turning PDF Leaf */}
@@ -323,7 +376,7 @@ export function PdfBookSpread({
 
       {/* Scrubber Slider */}
       {totalSpreads > 1 && (
-        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e4dcd0] bg-white px-4 py-2">
+        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-[#e4dcd0] bg-[#fffdf9] px-4 py-2.5 shadow-2xs">
           <span className="font-mono text-[11px] font-semibold text-[#7a7167]">p.1</span>
           <input
             type="range"
@@ -331,8 +384,11 @@ export function PdfBookSpread({
             max={totalSpreads - 1}
             value={safeSpread}
             onChange={(e) => onSpreadChange(Number(e.target.value))}
-            className="flex-1 accent-[#e05a1f]"
+            className="flex-1 accent-[#d9531e]"
           />
+          <span className="rounded-full bg-[#fff0e6] px-2 py-0.5 font-mono text-[10px] font-bold text-[#c24514]">
+            {progressPct}%
+          </span>
           <span className="font-mono text-[11px] font-semibold text-[#7a7167]">p.{numPages}</span>
         </div>
       )}

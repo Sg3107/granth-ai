@@ -374,7 +374,7 @@ export function VoiceRecallPanel({
             </button>
           </div>
         )}
-        <div className="rounded-2xl border border-[#efe8de] bg-gradient-to-br from-[#fcf9f4] to-[#fff4ec]/70 p-4">
+        <div className="rounded-2xl border border-[#e8dccb] bg-gradient-to-br from-[#fcf8f0] via-[#fffdf9] to-[#fff3e8]/75 p-4 shadow-2xs">
           <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
             <div className="flex items-center gap-4">
               {/* Tactile Pulsing Mic Orb */}
