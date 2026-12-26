@@ -119,13 +119,28 @@ export function ReaderPanel({
     [chapter.concepts, activeConceptId]
   );
 
+  const totalBookPages = chapter.pages?.length ?? 1;
+
+  const selectedOriginalSlice = useMemo(() => {
+    if (chapter.pages && chapter.pages.length > 1 && chapter.originalText.length > 6000) {
+      const safeFrom = Math.max(1, Math.min(totalBookPages, analyzeFrom));
+      const safeTo = Math.max(safeFrom, Math.min(totalBookPages, safeFrom + 9, analyzeTo));
+      return chapter.pages
+        .slice(safeFrom - 1, safeTo)
+        .map((p, i) => `[Page ${safeFrom + i}]\n${p}`)
+        .join("\n\n")
+        .trim();
+    }
+    return chapter.originalText;
+  }, [chapter.pages, chapter.originalText, totalBookPages, analyzeFrom, analyzeTo]);
+
   const originalParagraphs = useMemo(
     () =>
-      chapter.originalText
+      selectedOriginalSlice
         .split(/\n{2,}/)
         .map((p) => p.trim())
         .filter(Boolean),
-    [chapter.originalText]
+    [selectedOriginalSlice]
   );
 
   const translatedParagraphs = useMemo(
@@ -147,21 +162,13 @@ export function ReaderPanel({
 
   const handleTranslate = async (nextLang = targetLanguage, nextStyle = translationStyle) => {
     if (nextLang === chapter.sourceLanguage) return;
-    if (
-      chapter.translationLanguage === nextLang &&
-      chapter.translationStyle === nextStyle &&
-      chapter.translatedText
-    ) {
-      setReaderView("passage");
-      return;
-    }
     setTranslating(true);
     try {
       const res = await fetch("/api/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          input: chapter.originalText,
+          input: selectedOriginalSlice,
           sourceLanguageCode: chapter.sourceLanguage,
           targetLanguageCode: nextLang,
           style: nextStyle,
@@ -187,8 +194,6 @@ export function ReaderPanel({
       setTranslating(false);
     }
   };
-
-  const totalBookPages = chapter.pages?.length ?? 1;
 
   useEffect(() => {
     const spreadStart = (chapter.lastReadSpread ?? 0) * 2 + 1;

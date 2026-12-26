@@ -297,12 +297,12 @@ export function BookReaderView({
         const res = await fetch("/api/translate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            input: txt.slice(0, 1400),
-            sourceLanguageCode: activeBook.sourceLanguage,
-            targetLanguageCode: targetLanguage,
-            style: "code-mixed",
-          }),
+        body: JSON.stringify({
+          input: txt,
+          sourceLanguageCode: activeBook.sourceLanguage,
+          targetLanguageCode: targetLanguage,
+          style: "code-mixed",
+        }),
         });
         const data = (await res.json()) as {
           translatedText?: string;

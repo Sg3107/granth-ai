@@ -242,6 +242,62 @@ function extractTextFromDocAiResults(payload: Record<string, unknown>): {
 }
 
 /**
+ * Split arbitrary text into chunks guaranteed to be <= maxChars,
+ * preferring paragraph, newline, sentence, and word boundaries.
+ */
+function chunkTextForTranslation(input: string, maxChars: number): string[] {
+  const pushWithHardCap = (segment: string, out: string[]) => {
+    let remaining = segment.trim();
+    while (remaining.length > maxChars) {
+      let splitAt = remaining.lastIndexOf(" ", maxChars);
+      if (splitAt < Math.floor(maxChars * 0.4)) {
+        splitAt = maxChars;
+      }
+      out.push(remaining.slice(0, splitAt).trim());
+      remaining = remaining.slice(splitAt).trim();
+    }
+    if (remaining) out.push(remaining);
+  };
+
+  const rawSegments: string[] = [];
+  for (const para of input.split(/\n{2,}/)) {
+    const p = para.trim();
+    if (!p) continue;
+    if (p.length <= maxChars) {
+      rawSegments.push(p);
+      continue;
+    }
+    for (const line of p.split(/\n+/)) {
+      const l = line.trim();
+      if (!l) continue;
+      if (l.length <= maxChars) {
+        rawSegments.push(l);
+        continue;
+      }
+      const sentences = l.split(/(?<=[.!?।])\s+/);
+      for (const s of sentences) {
+        pushWithHardCap(s, rawSegments);
+      }
+    }
+  }
+
+  const batches: string[] = [];
+  let current = "";
+  for (const seg of rawSegments) {
+    const joined = current ? `${current}\n\n${seg}` : seg;
+    if (joined.length > maxChars && current.length > 0) {
+      batches.push(current);
+      current = seg;
+    } else {
+      current = joined;
+    }
+  }
+  if (current) batches.push(current);
+
+  return batches.length > 0 ? batches : [input.slice(0, maxChars)];
+}
+
+/**
  * 2. Translation: Mayura (code-mixed / colloquial) or Sarvam Translate (formal)
  */
 export async function translateWithSarvam(params: {
@@ -252,47 +308,42 @@ export async function translateWithSarvam(params: {
 }): Promise<{ translatedText: string; modelUsed: string }> {
   const useFormalModel = params.style === "formal";
   const model = useFormalModel ? "sarvam-translate:v1" : "mayura:v1";
+  // Mayura enforces <= 1000-2000 chars depending on mode; keep every batch strictly safe.
+  const maxBatchChars = useFormalModel ? 1600 : 900;
 
-  // Chunk long chapters into <= 1600 char blocks to stay safely inside /translate limits
-  const paragraphs = params.input.split(/\n{2,}/);
-  const batches: string[] = [];
-  let current = "";
-  for (const para of paragraphs) {
-    if ((current + "\n\n" + para).length > 1500 && current.length > 0) {
-      batches.push(current);
-      current = para;
-    } else {
-      current = current ? `${current}\n\n${para}` : para;
-    }
+  const batches = chunkTextForTranslation(params.input, maxBatchChars);
+  const translatedBatches: string[] = [];
+
+  for (let i = 0; i < batches.length; i += 4) {
+    const slice = batches.slice(i, i + 4);
+    const results = await Promise.all(
+      slice.map(async (batch) => {
+        const body: Record<string, unknown> = {
+          input: batch,
+          source_language_code: params.sourceLanguageCode,
+          target_language_code: params.targetLanguageCode,
+          model,
+          mode: useFormalModel ? "formal" : params.style,
+        };
+        if (!useFormalModel) {
+          body.numerals_format = "international";
+        }
+
+        const res = await fetch(`${SARVAM_BASE_URL}/translate`, {
+          method: "POST",
+          headers: buildSarvamHeaders(true),
+          body: JSON.stringify(body),
+        });
+        if (!res.ok) {
+          const err = await res.text();
+          throw new Error(formatSarvamError("Translate failed", res.status, err));
+        }
+        const data = (await res.json()) as { translated_text?: string };
+        return data.translated_text ?? "";
+      })
+    );
+    translatedBatches.push(...results);
   }
-  if (current) batches.push(current);
-
-  const translatedBatches = await Promise.all(
-    batches.map(async (batch) => {
-      const body: Record<string, unknown> = {
-        input: batch,
-        source_language_code: params.sourceLanguageCode,
-        target_language_code: params.targetLanguageCode,
-        model,
-        mode: useFormalModel ? "formal" : params.style,
-      };
-      if (!useFormalModel) {
-        body.numerals_format = "international";
-      }
-
-      const res = await fetch(`${SARVAM_BASE_URL}/translate`, {
-        method: "POST",
-        headers: buildSarvamHeaders(true),
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) {
-        const err = await res.text();
-        throw new Error(formatSarvamError("Translate failed", res.status, err));
-      }
-      const data = (await res.json()) as { translated_text?: string };
-      return data.translated_text ?? "";
-    })
-  );
 
   return {
     translatedText: translatedBatches.join("\n\n"),
