@@ -121,7 +121,7 @@ export function BookReaderView({
   const [jumpInput, setJumpInput] = useState("1");
   const [bookSearch, setBookSearch] = useState("");
   const [showBookSearch, setShowBookSearch] = useState(false);
-  const [readerDisplay, setReaderDisplay] = useState<"book" | "pdf" | "split">("book");
+  const [readerDisplay, setReaderDisplay] = useState<"book" | "pdf">("book");
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
@@ -499,7 +499,7 @@ export function BookReaderView({
     const bookId = `book-${Date.now()}`;
     const hasOriginalPdf = Boolean(selectedPdfFile);
     const fallbackNotice =
-      "Original PDF saved! Switch to 'Original PDF' or 'Split: PDF + Text' in the toolbar to view all pages directly.";
+      "Original PDF saved! Switch to '3D PDF Book' in the toolbar to flip through all pages directly.";
     const cleanText = importText.trim() || fallbackNotice;
     const finalPages =
       importPages && importPages.length > 0
@@ -514,9 +514,9 @@ export function BookReaderView({
       id: bookId,
       title: importTitle.trim() || selectedPdfFile?.name.replace(/\.[^.]+$/, "") || "Imported Book",
       author: importAuthor.trim() || `${finalPages.length} Pages · Personal Library`,
-      subject: importSubject.trim() || (hasOriginalPdf ? "PDF + Text" : "Full Book"),
+      subject: importSubject.trim() || (hasOriginalPdf ? "3D PDF + Text" : "Full Book"),
       coverTheme: importTheme,
-      tldr: `Full ${finalPages.length}-page book loaded. Switch freely between Original PDF, 3D Book Text, or Split View, then click "Study This Spread (AI)" anytime.`,
+      tldr: `Full ${finalPages.length}-page book loaded. Switch freely between 3D PDF Book and 3D Text Book, then click "Study This Spread (AI)" anytime.`,
       sourceType: "paste",
       sourceLanguage: "en-IN",
       originalText: finalPages.slice(0, 2).join("\n\n"),
@@ -895,13 +895,12 @@ export function BookReaderView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* 3-Way View Switcher: 3D PDF Book | PDF + Text | 3D Text Book */}
+          {/* 2-Way View Switcher: 3D PDF Book | 3D Text Book */}
           {pdfBlob && (
             <div className="inline-flex rounded-xl border border-[#dfd7cb] bg-[#faf7f2] p-0.5 text-xs">
               {(
                 [
                   { id: "pdf", label: "3D PDF Book" },
-                  { id: "split", label: "PDF + Text" },
                   { id: "book", label: "3D Text Book" },
                 ] as const
               ).map((v) => (
@@ -1037,7 +1036,7 @@ export function BookReaderView({
         </div>
       )}
 
-      {/* 3D Original PDF Book View OR Split (3D PDF + Extracted Text) */}
+      {/* 3D Original PDF Book View OR 3D Text Book */}
       {pdfBlob && readerDisplay === "pdf" ? (
         <div className="space-y-3">
           {pdfBlobUrl && (
@@ -1065,71 +1064,6 @@ export function BookReaderView({
             }}
             onStudySpread={() => void handleStudyCurrentSpread()}
           />
-        </div>
-      ) : pdfBlob && readerDisplay === "split" ? (
-        <div className="grid gap-4 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <PdfBookSpread
-              compact
-              pdfBlob={pdfBlob}
-              bookTitle={activeBook?.title ?? "PDF Book"}
-              subject={activeBook?.subject ?? "Original PDF"}
-              spreadIndex={leftPageNum}
-              onSpreadChange={(pageIdx) => goToPage(pageIdx + 1)}
-            />
-          </div>
-
-          <div className="flex flex-col justify-between rounded-3xl border border-[#e4dcd0] bg-[#fdfaf3] p-6 shadow-xs lg:col-span-6">
-            <div>
-              <div className="mb-4 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#e05a1f]">
-                <span>
-                  Extracted & Translatable Text · Pages {leftPageNum + 1}
-                  {rightText ? `–${rightPageNum + 1}` : ""}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleSpeakPage("left")}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#171412] ring-1 ring-[#e4dcd0] hover:text-[#e05a1f]"
-                >
-                  <Volume2 className="h-3 w-3 text-[#e05a1f]" />
-                  {speakingPage === "left" ? "Stop" : "Listen Page"}
-                </button>
-              </div>
-
-              <div
-                className={`max-h-[500px] space-y-5 overflow-y-auto pr-2 font-serif text-[#1e1a17] whitespace-pre-line ${textSizeClass}`}
-              >
-                <div>{leftText}</div>
-                {rightText && (
-                  <div className="border-t border-[#e8dfd2] pt-4">
-                    <p className="mb-2 font-mono text-[10px] font-bold uppercase text-[#8a7f73]">
-                      Page {rightPageNum + 1}
-                    </p>
-                    {rightText}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between border-t border-[#e8dfd2] pt-3 text-xs">
-              <button
-                type="button"
-                disabled={safeSpread === 0}
-                onClick={() => triggerPageTurn("prev")}
-                className="inline-flex items-center gap-1 rounded-xl px-3 py-1.5 font-semibold text-[#524a42] hover:bg-[#f2ece3] disabled:opacity-30"
-              >
-                <ChevronLeft className="h-4 w-4" /> Prev Spread
-              </button>
-              <button
-                type="button"
-                disabled={safeSpread >= totalSpreads - 1}
-                onClick={() => triggerPageTurn("next")}
-                className="inline-flex items-center gap-1 rounded-xl bg-[#171412] px-3 py-1.5 font-semibold text-white hover:bg-[#2d2723] disabled:opacity-30"
-              >
-                Next Spread <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
         </div>
       ) : (
         /* 3D Hardcover Open Book */
