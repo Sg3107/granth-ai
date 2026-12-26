@@ -18,6 +18,8 @@ import type { Flashcard, LanguageCode, TelemetryEntry } from "@/lib/types";
 
 interface CommuteDeckProps {
   embedded?: boolean;
+  bookId?: string;
+  bookTitle?: string;
   cards: Flashcard[];
   preferredLanguage: LanguageCode;
   onReviewCard: (cardId: string, remembered: boolean) => void;
@@ -27,6 +29,8 @@ interface CommuteDeckProps {
 
 export function CommuteDeck({
   embedded = false,
+  bookId,
+  bookTitle,
   cards,
   preferredLanguage,
   onReviewCard,
@@ -41,6 +45,14 @@ export function CommuteDeck({
 
   const dueCards = cards.filter((c) => c.nextReviewAt <= Date.now());
   const deckToPlay = dueCards.length > 0 ? dueCards : cards;
+
+  useEffect(() => {
+    abortRef.current = true;
+    stopAllAudio();
+    setCommutePlaying(false);
+    setActiveCardId(null);
+    setPhaseLabel("");
+  }, [bookId]);
 
   useEffect(() => {
     return () => {
@@ -152,7 +164,7 @@ export function CommuteDeck({
               Step 3 · Bulbul v4 Flash Hands-Free Audio Deck
             </span>
             <h2 className="font-serif text-xl font-bold text-[#171412]">
-              Commute Revision ({dueCards.length} due · {cards.length} total)
+              {bookTitle ? `${bookTitle} · ` : "Commute Revision "}({dueCards.length} due · {cards.length} total)
             </h2>
           </div>
         </div>
@@ -199,8 +211,8 @@ export function CommuteDeck({
         )}
 
         {cards.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#dfd7cb] bg-[#faf7f2] py-14 text-center text-sm text-[#7a7167]">
-            Complete a spoken recall session first to auto-generate Prism-scheduled 3D flashcards.
+          <div className="rounded-2xl border border-dashed border-[#dcd8ee] bg-[#faf9fe] py-14 text-center text-sm text-[#5d5f78]">
+            No audio flashcards saved for this book yet. Analyze pages or complete a Voice Test for this book first.
           </div>
         ) : (
           <div className={embedded ? "grid gap-4 sm:grid-cols-2" : "grid gap-5 md:grid-cols-2 lg:grid-cols-3"}>

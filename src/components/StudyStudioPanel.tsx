@@ -119,7 +119,7 @@ export function StudyStudioPanel({
         }));
 
   const takeaways = chapter.keyTakeaways ?? [];
-  const dueCount = allFlashcards.filter((c) => c.nextReviewAt <= Date.now()).length;
+  const bookAudioCount = chapterSavedCards.length;
 
   useEffect(() => {
     setCardIndex(0);
@@ -251,7 +251,7 @@ export function StudyStudioPanel({
             }`}
           >
             <Headphones className="h-3.5 w-3.5 text-[#a78bfa]" />
-            Audio ({dueCount})
+            Audio ({bookAudioCount})
           </button>
         </div>
       </div>
@@ -678,7 +678,9 @@ export function StudyStudioPanel({
       {activeTab === "commute" && (
         <CommuteDeck
           embedded
-          cards={allFlashcards}
+          bookId={chapter.id}
+          bookTitle={chapter.title}
+          cards={chapterSavedCards}
           preferredLanguage={preferredLanguage}
           onReviewCard={onReviewCard}
           onDeleteCard={onDeleteCard}
