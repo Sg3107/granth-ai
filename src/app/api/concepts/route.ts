@@ -90,6 +90,16 @@ function buildHeuristicStudyPack(text: string, titleHint?: string): {
   };
 }
 
+function samplePassageForAnalysis(text: string, maxChars = 5500): string {
+  if (text.length <= maxChars) return text;
+  const third = Math.floor(maxChars / 3);
+  const start = text.slice(0, third);
+  const midStart = Math.floor((text.length - third) / 2);
+  const middle = text.slice(midStart, midStart + third);
+  const end = text.slice(text.length - third);
+  return `${start}\n\n[...]\n\n${middle}\n\n[...]\n\n${end}`;
+}
+
 export async function POST(req: Request) {
   const startedAt = performance.now();
   try {
@@ -139,7 +149,7 @@ Return ONLY valid JSON matching this exact schema:
 Include 3 concepts, 3 starterFlashcards, and 2 quiz questions. Keep text concise.
 
 Passage:
-${text.slice(0, 3500)}`;
+${samplePassageForAnalysis(text, 5500)}`;
 
     const llm = await chatWithSarvam105B({
       model: "sarvam-105b",

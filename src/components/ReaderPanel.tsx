@@ -106,6 +106,8 @@ export function ReaderPanel({
   const [startPage, setStartPage] = useState<number>(1);
   const [endPage, setEndPage] = useState<number>(2);
   const [ocrMode, setOcrMode] = useState<"auto" | "force-ocr">("auto");
+  const [analyzeFrom, setAnalyzeFrom] = useState(1);
+  const [analyzeTo, setAnalyzeTo] = useState(2);
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [parseStatus, setParseStatus] = useState<string | null>(null);
@@ -208,15 +210,33 @@ export function ReaderPanel({
     }
   };
 
+  const totalBookPages = chapter.pages?.length ?? 1;
+
+  useEffect(() => {
+    const spreadStart = (chapter.lastReadSpread ?? 0) * 2 + 1;
+    setAnalyzeFrom(Math.min(totalBookPages, Math.max(1, spreadStart)));
+    setAnalyzeTo(Math.min(totalBookPages, Math.max(1, spreadStart + 1)));
+  }, [chapter.id, chapter.lastReadSpread, totalBookPages]);
+
   const handleBuildStudyPack = async () => {
     setAnalyzingPack(true);
     try {
+      const hasMultiPages = Boolean(chapter.pages && chapter.pages.length > 1);
+      const safeFrom = Math.max(1, Math.min(totalBookPages, analyzeFrom));
+      const safeTo = Math.max(safeFrom, Math.min(totalBookPages, safeFrom + 9, analyzeTo));
+      const selectedText = hasMultiPages
+        ? chapter.pages!.slice(safeFrom - 1, safeTo).join("\n\n").trim()
+        : chapter.originalText;
+      const packTitle = hasMultiPages
+        ? `${chapter.title} (p.${safeFrom}${safeTo > safeFrom ? `–${safeTo}` : ""})`
+        : chapter.title;
+
       const res = await fetch("/api/concepts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: chapter.title,
-          text: chapter.originalText,
+          title: packTitle,
+          text: selectedText || chapter.originalText,
         }),
       });
       const data = (await res.json()) as {
@@ -233,6 +253,7 @@ export function ReaderPanel({
 
       const updated: Chapter = {
         ...chapter,
+        originalText: selectedText || chapter.originalText,
         tldr: data.tldr || chapter.tldr,
         concepts: data.concepts?.length ? data.concepts : chapter.concepts,
         commonMisconception: data.commonMisconception || chapter.commonMisconception,
@@ -666,7 +687,39 @@ export function ReaderPanel({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {totalBookPages > 1 && (
+              <div className="inline-flex items-center gap-1 rounded-xl border border-[#dfd7cb] bg-white px-2 py-1 text-[11px]">
+                <span className="font-semibold text-[#665e56]">p.</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={totalBookPages}
+                  value={analyzeFrom}
+                  onChange={(e) => {
+                    const f = Math.max(1, Math.min(totalBookPages, Number(e.target.value) || 1));
+                    setAnalyzeFrom(f);
+                    if (analyzeTo < f) setAnalyzeTo(f);
+                    if (analyzeTo - f + 1 > 10) setAnalyzeTo(Math.min(totalBookPages, f + 9));
+                  }}
+                  className="w-10 text-center font-mono font-bold text-[#171412] outline-none"
+                />
+                <span className="text-[#8a7f73]">–</span>
+                <input
+                  type="number"
+                  min={analyzeFrom}
+                  max={Math.min(totalBookPages, analyzeFrom + 9)}
+                  value={analyzeTo}
+                  onChange={(e) => {
+                    const t = Number(e.target.value) || analyzeFrom;
+                    setAnalyzeTo(Math.max(analyzeFrom, Math.min(totalBookPages, analyzeFrom + 9, t)));
+                  }}
+                  className="w-10 text-center font-mono font-bold text-[#171412] outline-none"
+                />
+                <span className="text-[#8a7f73]">/{totalBookPages}</span>
+              </div>
+            )}
+
             <button
               type="button"
               disabled={analyzingPack}
@@ -678,7 +731,7 @@ export function ReaderPanel({
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              {analyzingPack ? "Analyzing..." : "Re-Analyze & Build Cards"}
+              {analyzingPack ? "Analyzing..." : "Analyze Pages & Build Cards"}
             </button>
 
             <button

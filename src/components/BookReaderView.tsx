@@ -129,6 +129,9 @@ export function BookReaderView({
   const [speakingPage, setSpeakingPage] = useState<"left" | "right" | null>(null);
   const [translatingSpread, setTranslatingSpread] = useState(false);
   const [analyzingSpread, setAnalyzingSpread] = useState(false);
+  const [showAnalyzeRange, setShowAnalyzeRange] = useState(false);
+  const [analyzeFrom, setAnalyzeFrom] = useState(1);
+  const [analyzeTo, setAnalyzeTo] = useState(2);
   const [translatedPagesCache, setTranslatedPagesCache] = useState<Record<string, string>>({});
 
   // Importer state
@@ -155,7 +158,9 @@ export function BookReaderView({
 
   useEffect(() => {
     setJumpInput(String(leftPageNum + 1));
-  }, [leftPageNum]);
+    setAnalyzeFrom(leftPageNum + 1);
+    setAnalyzeTo(Math.min(bookPages.length, rightPageNum < bookPages.length ? rightPageNum + 1 : leftPageNum + 1));
+  }, [leftPageNum, rightPageNum, bookPages.length]);
 
   // Load original PDF Blob from IndexedDB when opening a PDF-backed book
   useEffect(() => {
@@ -343,24 +348,36 @@ export function BookReaderView({
   };
 
   /**
-   * Sends ONLY the currently open 2-page spread to Sarvam 105B to generate
-   * TL;DR, Concepts, Flashcards & Quiz for what the user just read, then opens Studio.
+   * Sends the user's selected page range (default: current 2-page spread, max 10 pages)
+   * to Sarvam 105B to generate TL;DR, Concepts, Flashcards & Quiz, then opens Studio.
    */
-  const handleStudyCurrentSpread = async () => {
+  const handleStudySelectedPages = async (fromPage = analyzeFrom, toPage = analyzeTo) => {
     if (!activeBook) return;
     stopAllAudio();
 
-    const spreadText = [leftRawText, rightRawText].filter(Boolean).join("\n\n").trim();
-    if (spreadText.length < 30) {
+    const safeFrom = Math.max(1, Math.min(bookPages.length, fromPage));
+    const safeTo = Math.max(safeFrom, Math.min(bookPages.length, toPage));
+    if (safeTo - safeFrom + 1 > 10) {
+      alert("Please select at most 10 pages per AI analysis batch to keep token usage minimal (~₹0.015).");
+      return;
+    }
+
+    const selectedText = bookPages
+      .slice(safeFrom - 1, safeTo)
+      .filter(Boolean)
+      .join("\n\n")
+      .trim();
+
+    if (selectedText.length < 30) {
       onOpenStudyStudio(activeBook.id);
       return;
     }
 
-    // If it's a sample book that already has rich concepts/cards and user is on spread 0, open directly at ₹0
     if (
       activeBook.id.startsWith("sample-") &&
       activeBook.starterFlashcards?.length &&
-      safeSpread === 0
+      safeFrom === 1 &&
+      safeTo <= 2
     ) {
       onOpenStudyStudio(activeBook.id);
       return;
@@ -368,15 +385,13 @@ export function BookReaderView({
 
     setAnalyzingSpread(true);
     try {
-      const pageLabel = rightRawText
-        ? `Pages ${leftPageNum + 1}–${rightPageNum + 1}`
-        : `Page ${leftPageNum + 1}`;
+      const pageLabel = safeFrom === safeTo ? `Page ${safeFrom}` : `Pages ${safeFrom}–${safeTo}`;
       const res = await fetch("/api/concepts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: `${activeBook.title} (${pageLabel})`,
-          text: spreadText,
+          text: selectedText,
         }),
       });
       const pack = (await res.json()) as {
@@ -388,12 +403,12 @@ export function BookReaderView({
         telemetry?: TelemetryEntry;
         error?: string;
       };
-      if (!res.ok) throw new Error(pack.error || "Failed to analyze spread");
+      if (!res.ok) throw new Error(pack.error || "Failed to analyze pages");
       if (pack.telemetry) onTelemetry(pack.telemetry);
 
       const updatedBook: Chapter = {
         ...activeBook,
-        originalText: spreadText,
+        originalText: selectedText,
         tldr: pack.tldr || activeBook.tldr,
         concepts: pack.concepts?.length ? pack.concepts : activeBook.concepts,
         commonMisconception: pack.commonMisconception || activeBook.commonMisconception,
@@ -406,9 +421,10 @@ export function BookReaderView({
       if (updatedBook.starterFlashcards?.length) {
         onAddStarterCards(updatedBook, updatedBook.starterFlashcards);
       }
+      setShowAnalyzeRange(false);
       onOpenStudyStudio(updatedBook.id);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Could not analyze spread");
+      alert(err instanceof Error ? err.message : "Could not analyze selected pages");
     } finally {
       setAnalyzingSpread(false);
     }
@@ -978,22 +994,106 @@ export function BookReaderView({
             </button>
           </div>
 
-          {/* On-Demand AI Study for Current Spread */}
-          <button
-            type="button"
-            disabled={analyzingSpread}
-            onClick={() => void handleStudyCurrentSpread()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#e05a1f] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17] disabled:opacity-60"
-          >
-            {analyzingSpread ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="h-3.5 w-3.5" />
-            )}
-            {analyzingSpread ? "Analyzing Spread..." : "Study This Spread (AI) →"}
-          </button>
+          {/* On-Demand AI Study with Page-Range Selector */}
+          <div className="inline-flex items-center overflow-hidden rounded-xl shadow-xs">
+            <button
+              type="button"
+              onClick={() => setShowAnalyzeRange((v) => !v)}
+              className="border border-r-0 border-[#e05a1f] bg-[#fff0e8] px-2.5 py-1.5 text-xs font-bold text-[#c84d17] hover:bg-[#fde2d4]"
+              title="Choose which pages to analyze with AI"
+            >
+              p.{analyzeFrom}–{analyzeTo} ▾
+            </button>
+            <button
+              type="button"
+              disabled={analyzingSpread}
+              onClick={() => void handleStudySelectedPages()}
+              className="inline-flex items-center gap-1.5 bg-[#e05a1f] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#c84d17] disabled:opacity-60"
+            >
+              {analyzingSpread ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="h-3.5 w-3.5" />
+              )}
+              {analyzingSpread ? "Analyzing..." : "Analyze Pages (AI) →"}
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Analysis Page-Range Selector Bar */}
+      {showAnalyzeRange && (
+        <div className="animate-fade-up flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#f3d4c4] bg-[#fffaf6] px-4 py-3 text-xs shadow-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-bold text-[#171412]">Select Pages to Analyze (max 10):</span>
+            <label className="inline-flex items-center gap-1">
+              <span className="text-[#665e56]">From</span>
+              <input
+                type="number"
+                min={1}
+                max={bookPages.length}
+                value={analyzeFrom}
+                onChange={(e) => {
+                  const nextFrom = Math.max(1, Math.min(bookPages.length, Number(e.target.value) || 1));
+                  setAnalyzeFrom(nextFrom);
+                  if (analyzeTo < nextFrom) setAnalyzeTo(nextFrom);
+                  if (analyzeTo - nextFrom + 1 > 10) setAnalyzeTo(Math.min(bookPages.length, nextFrom + 9));
+                }}
+                className="w-14 rounded-lg border border-[#dfd7cb] bg-white px-2 py-1 text-center font-mono font-semibold outline-none focus:border-[#e05a1f]"
+              />
+            </label>
+            <label className="inline-flex items-center gap-1">
+              <span className="text-[#665e56]">To</span>
+              <input
+                type="number"
+                min={analyzeFrom}
+                max={Math.min(bookPages.length, analyzeFrom + 9)}
+                value={analyzeTo}
+                onChange={(e) => {
+                  const raw = Number(e.target.value) || analyzeFrom;
+                  setAnalyzeTo(Math.max(analyzeFrom, Math.min(bookPages.length, analyzeFrom + 9, raw)));
+                }}
+                className="w-14 rounded-lg border border-[#dfd7cb] bg-white px-2 py-1 text-center font-mono font-semibold outline-none focus:border-[#e05a1f]"
+              />
+            </label>
+            <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#b84210] ring-1 ring-[#f3d4c4]">
+              {analyzeTo - analyzeFrom + 1} page{analyzeTo > analyzeFrom ? "s" : ""} · ~₹0.015
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setAnalyzeFrom(leftPageNum + 1);
+                setAnalyzeTo(Math.min(bookPages.length, rightRawText ? rightPageNum + 1 : leftPageNum + 1));
+              }}
+              className="rounded-lg border border-[#dfd7cb] bg-white px-2.5 py-1 font-semibold text-[#524a42] hover:border-[#e05a1f]"
+            >
+              This Spread
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const start = leftPageNum + 1;
+                setAnalyzeFrom(start);
+                setAnalyzeTo(Math.min(bookPages.length, start + 4));
+              }}
+              className="rounded-lg border border-[#dfd7cb] bg-white px-2.5 py-1 font-semibold text-[#524a42] hover:border-[#e05a1f]"
+            >
+              Next 5 Pages
+            </button>
+            <button
+              type="button"
+              disabled={analyzingSpread}
+              onClick={() => void handleStudySelectedPages(analyzeFrom, analyzeTo)}
+              className="rounded-lg bg-[#e05a1f] px-3 py-1 font-bold text-white hover:bg-[#c84d17] disabled:opacity-50"
+            >
+              Run Analysis
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* In-Book Search Drawer */}
       {showBookSearch && (
@@ -1062,7 +1162,7 @@ export function BookReaderView({
               setSpreadIndex(next);
               if (activeBook) onUpdateBook({ ...activeBook, lastReadSpread: next });
             }}
-            onStudySpread={() => void handleStudyCurrentSpread()}
+            onStudySpread={() => void handleStudySelectedPages()}
           />
         </div>
       ) : (
@@ -1158,10 +1258,10 @@ export function BookReaderView({
                         </p>
                         <button
                           type="button"
-                          onClick={() => void handleStudyCurrentSpread()}
+                          onClick={() => void handleStudySelectedPages()}
                           className="mt-3 rounded-xl bg-[#e05a1f] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#c84d17]"
                         >
-                          Study Final Page (AI) →
+                          Study Selected Pages (AI) →
                         </button>
                       </div>
                     )}
