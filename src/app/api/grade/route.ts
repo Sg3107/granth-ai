@@ -97,6 +97,9 @@ function buildDemoAssessment(
     flashcards: concepts.slice(0, 3).map((c) => ({
       front: `Explain "${c.title}" in simple everyday terms without jargon.`,
       back: c.summary,
+      conceptTag: c.title,
+      genre: "Active Recall",
+      explanation: `${c.summary} Ground your answer in how this idea connects directly to the chapter's main argument or mechanism.`,
       memoryHook: `Anchor keywords: ${c.keyTerms.slice(0, 3).join(" → ") || chapterTitle}`,
     })),
   };
@@ -202,7 +205,14 @@ Return ONLY valid JSON:
   "socraticProbe": "1 short, encouraging Socratic question (max 25 words) to nudge the learner on the weakest gap",
   "audioRecapScript": "A crisp 2-sentence spoken recap (max 45 words) for Bulbul TTS",
   "flashcards": [
-    { "front": "active recall question", "back": "clear concise answer", "memoryHook": "short intuition/mnemonic" }
+    {
+      "front": "active recall question",
+      "back": "clear concise answer",
+      "conceptTag": "short concept label",
+      "genre": "detected book genre (e.g. Philosophy & Ethics, Natural Science, Law, History, Economics)",
+      "explanation": "2-sentence genre-appropriate explanation grounded in the chapter's topic (mechanism for science, philosophical reasoning for philosophy, rationale/impact for law/history)",
+      "memoryHook": "short intuition/mnemonic"
+    }
   ]
 }
 

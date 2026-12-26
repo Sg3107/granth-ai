@@ -91,7 +91,7 @@ export function CommuteDeck({
       setPhaseLabel(`Card ${i + 1}/${deckToPlay.length} · Speaking Answer & Hook...`);
       try {
         await speakTextWithBulbul({
-          text: `Answer: ${card.back}. Memory hook: ${card.memoryHook}`,
+          text: `Answer: ${card.back}. ${card.explanation ?? ""} Memory hook: ${card.memoryHook}`,
           targetLanguageCode: preferredLanguage,
           onTelemetry,
         });
@@ -214,7 +214,7 @@ export function CommuteDeck({
                   {/* 3D Flippable Flashcard */}
                   <div
                     onClick={() => toggleFlip(card.id)}
-                    className="perspective-1000 h-56 cursor-pointer"
+                    className="perspective-1000 h-64 cursor-pointer"
                   >
                     <div
                       className={`preserve-3d relative h-full w-full transition-transform duration-500 ${
@@ -274,7 +274,17 @@ export function CommuteDeck({
                         </div>
 
                         <div className="space-y-2 overflow-y-auto pr-1 text-xs leading-relaxed text-[#171412]">
-                          <p className="font-medium">{card.back}</p>
+                          {card.genre && (
+                            <span className="inline-block rounded-full bg-[#fff0e8] px-2 py-0.5 text-[10px] font-bold uppercase text-[#9a3412]">
+                              {card.genre}
+                            </span>
+                          )}
+                          <p className="font-semibold">{card.back}</p>
+                          {card.explanation && (
+                            <p className="rounded-lg bg-white p-2 text-[11px] leading-relaxed text-[#4a423b] ring-1 ring-[#ece4d8]">
+                              {card.explanation}
+                            </p>
+                          )}
                           <p className="rounded-lg bg-white px-2.5 py-1.5 font-semibold text-[#b84210] ring-1 ring-[#f3d4c4]">
                             Hook: {card.memoryHook}
                           </p>

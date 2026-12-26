@@ -259,6 +259,9 @@ export function VoiceRecallPanel({
         language: preferredLanguage,
         front: draft.front,
         back: draft.back,
+        explanation: draft.explanation,
+        conceptTag: draft.conceptTag,
+        genre: draft.genre || chapter.genre,
         memoryHook: draft.memoryHook,
         easeFactor: sm2.easeFactor,
         intervalDays: sm2.intervalDays,
@@ -659,12 +662,19 @@ export function VoiceRecallPanel({
                       }`}
                     >
                       <div className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#8a7f73]">
-                        <span>{flipped ? "Answer & Hook" : "Question"}</span>
+                        <span>
+                          {flipped ? "Answer & Explanation" : fc.genre || chapter.genre || "Question"}
+                        </span>
                         <RotateCw className="h-3 w-3 text-[#e05a1f]" />
                       </div>
                       {flipped ? (
-                        <div className="space-y-1 text-xs text-[#171412]">
-                          <p>{fc.back}</p>
+                        <div className="space-y-1.5 text-xs text-[#171412]">
+                          <p className="font-semibold">{fc.back}</p>
+                          {fc.explanation && (
+                            <p className="rounded-lg bg-white p-2 text-[11px] leading-relaxed text-[#4a423b] ring-1 ring-[#f3d4c4]">
+                              {fc.explanation}
+                            </p>
+                          )}
                           <p className="font-semibold text-[#e05a1f]">Hook: {fc.memoryHook}</p>
                         </div>
                       ) : (

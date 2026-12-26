@@ -395,6 +395,7 @@ export function BookReaderView({
         }),
       });
       const pack = (await res.json()) as {
+        genre?: string;
         tldr?: string;
         concepts?: Chapter["concepts"];
         commonMisconception?: string;
@@ -409,6 +410,7 @@ export function BookReaderView({
       const updatedBook: Chapter = {
         ...activeBook,
         originalText: selectedText,
+        genre: pack.genre || activeBook.genre,
         tldr: pack.tldr || activeBook.tldr,
         concepts: pack.concepts?.length ? pack.concepts : activeBook.concepts,
         commonMisconception: pack.commonMisconception || activeBook.commonMisconception,

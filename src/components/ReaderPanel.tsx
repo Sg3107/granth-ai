@@ -240,6 +240,7 @@ export function ReaderPanel({
         }),
       });
       const data = (await res.json()) as {
+        genre?: string;
         tldr?: string;
         concepts?: ConceptNode[];
         commonMisconception?: string;
@@ -254,6 +255,7 @@ export function ReaderPanel({
       const updated: Chapter = {
         ...chapter,
         originalText: selectedText || chapter.originalText,
+        genre: data.genre || chapter.genre,
         tldr: data.tldr || chapter.tldr,
         concepts: data.concepts?.length ? data.concepts : chapter.concepts,
         commonMisconception: data.commonMisconception || chapter.commonMisconception,

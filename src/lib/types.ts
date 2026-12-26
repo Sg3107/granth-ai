@@ -52,6 +52,9 @@ export interface QuizQuestion {
 export interface GeneratedFlashcardDraft {
   front: string;
   back: string;
+  explanation?: string;
+  conceptTag?: string;
+  genre?: string;
   memoryHook: string;
 }
 
@@ -60,6 +63,7 @@ export interface Chapter {
   title: string;
   author?: string;
   subject: string;
+  genre?: string;
   coverTheme?: "emerald" | "indigo" | "saffron" | "plum";
   tldr?: string;
   sourceType: "sample" | "paste" | "document-ai";

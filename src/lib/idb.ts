@@ -36,17 +36,20 @@ function mergeWithSamples(books: Chapter[]): Chapter[] {
   const merged = books.map((chap) => {
     const freshSample = SAMPLE_CHAPTERS.find((s) => s.id === chap.id);
     if (!freshSample) return chap;
+    const sampleCardsHaveExplanations = chap.starterFlashcards?.some((c) => Boolean(c.explanation));
     return {
       ...freshSample,
       ...chap,
       author: chap.author || freshSample.author,
       coverTheme: chap.coverTheme || freshSample.coverTheme,
+      genre: chap.genre || freshSample.genre,
       pages: chap.pages?.length ? chap.pages : freshSample.pages,
       tldr: chap.tldr || freshSample.tldr,
       concepts: chap.concepts.some((c) => c.analogy) ? chap.concepts : freshSample.concepts,
-      starterFlashcards: chap.starterFlashcards?.length
-        ? chap.starterFlashcards
-        : freshSample.starterFlashcards,
+      starterFlashcards:
+        chap.starterFlashcards?.length && sampleCardsHaveExplanations
+          ? chap.starterFlashcards
+          : freshSample.starterFlashcards,
       quiz: chap.quiz?.length ? chap.quiz : freshSample.quiz,
     };
   });

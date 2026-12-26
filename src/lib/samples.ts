@@ -6,6 +6,7 @@ export const SAMPLE_CHAPTERS: Chapter[] = [
     title: "Photosynthesis: Light Reactions & Calvin Cycle",
     author: "NCERT Biology · Unit III",
     subject: "Biology · Class 11",
+    genre: "Natural Science",
     coverTheme: "emerald",
     tldr: "Plants run a two-step solar factory: Stage 1 charges energy batteries (ATP + NADPH) by splitting water, and Stage 2 spends those batteries to build glucose from CO2.",
     sourceType: "sample",
@@ -61,16 +62,28 @@ Key Takeaway: Light reactions capture solar energy into ATP and NADPH (releasing
       {
         front: "Where does the oxygen (O2) released during photosynthesis actually come from?",
         back: "From water (H2O) split by light (photolysis) inside the thylakoid membrane—not from CO2.",
+        genre: "Natural Science",
+        conceptTag: "Photolysis & Oxygen Source",
+        explanation:
+          "Biochemically, chlorophyll loses excited electrons when struck by photons and must replace them. Photosystem II strips electrons from H2O molecules—breaking the O–H bonds—so hydrogen protons build a gradient for ATP while oxygen atoms pair up and exit as O2 gas.",
         memoryHook: "Light cracks H2O → O2 escapes, electrons charge ATP & NADPH.",
       },
       {
         front: "What are the two energy-carrier molecules sent from Light Reactions to the Calvin Cycle?",
         back: "ATP and NADPH, which supply chemical energy and reducing power in the stroma.",
+        genre: "Natural Science",
+        conceptTag: "ATP & NADPH Energy Carriers",
+        explanation:
+          "Photons cannot directly weld CO2 molecules into sugar. Instead, the thylakoid electron transport chain stores solar energy as high-energy phosphate bonds (ATP) and high-energy electrons (NADPH), which diffuse into the stroma to drive carbon reduction.",
         memoryHook: "Thylakoid = Solar Charger (ATP + NADPH); Stroma = Sugar Factory.",
       },
       {
         front: "Which key enzyme captures atmospheric CO2 in the Calvin Cycle?",
         back: "RuBisCO, fixing CO2 into organic three-carbon intermediates that build glucose.",
+        genre: "Natural Science",
+        conceptTag: "Carbon Fixation via Calvin Cycle",
+        explanation:
+          "RuBisCO catalyzes the critical first chemical step of carbon fixation by attaching inorganic CO2 onto a 5-carbon RuBP molecule. The unstable 6-carbon compound immediately splits into stable 3-carbon intermediates that are reduced into glucose using ATP and NADPH.",
         memoryHook: "RuBisCO = CO2-catching chef in the stroma.",
       },
     ],
@@ -109,6 +122,7 @@ Key Takeaway: Light reactions capture solar energy into ATP and NADPH (releasing
     title: "Article 21: Right to Life & Personal Liberty",
     author: "Indian Constitutional Law",
     subject: "Indian Polity",
+    genre: "Law & Governance",
     coverTheme: "indigo",
     tldr: "Article 21 evolved from a narrow check on police action into India's Golden Triangle safeguard ensuring any law restricting life or dignity is fair, just, and reasonable.",
     sourceType: "sample",
@@ -166,16 +180,28 @@ The Court held that Articles 14 (Equality), 19 (Freedoms), and 21 (Life & Libert
       {
         front: "How did Maneka Gandhi (1978) change Article 21 compared to A.K. Gopalan (1950)?",
         back: "It ruled that 'procedure established by law' must be fair, just, and reasonable—introducing substantive due process.",
+        genre: "Law & Governance",
+        conceptTag: "Maneka Gandhi Turning Point",
+        explanation:
+          "Under the 1950 Gopalan precedent, Parliament could pass an oppressive law and the courts would uphold it as long as the technical procedure was followed. In Maneka Gandhi (1978), after her passport was impounded without reasons, the Supreme Court held that the law itself must pass natural-justice fairness—shielding citizens from both executive and legislative arbitrariness.",
         memoryHook: "Gopalan = any law works; Maneka = law itself must be fair & just.",
       },
       {
         front: "Which three Articles form the 'Golden Triangle' of the Indian Constitution?",
         back: "Article 14 (Equality), Article 19 (Fundamental Freedoms), and Article 21 (Life & Personal Liberty).",
+        genre: "Law & Governance",
+        conceptTag: "The Golden Triangle",
+        explanation:
+          "Earlier courts treated each Fundamental Right in Part III as an isolated water-tight compartment. The Golden Triangle doctrine unified Articles 14, 19, and 21 so that a law depriving someone of liberty cannot survive unless it is also non-arbitrary (Art. 14) and reasonable (Art. 19).",
         memoryHook: "14 + 19 + 21 = Golden Triangle.",
       },
       {
         front: "Does Article 21 apply only to Indian citizens?",
         back: "No—Article 21 uses the word 'person', so it protects both citizens and non-citizens on Indian soil.",
+        genre: "Law & Governance",
+        conceptTag: "Right to Dignity & Privacy",
+        explanation:
+          "The Constitution carefully distinguishes between rights reserved for 'citizens' (like Article 19 freedoms) and universal human rights guaranteed to 'any person' (like Article 14 and Article 21). Because life and human dignity are inherent, even foreign nationals and detainees are protected.",
         memoryHook: "'No person' = citizens + foreigners alike.",
       },
     ],
@@ -207,6 +233,7 @@ The Court held that Articles 14 (Equality), 19 (Freedoms), and 21 (Life & Libert
     title: "How Memory Works: Ebbinghaus & Feynman",
     author: "Handwritten Lecture Notes (OCR)",
     subject: "Cognitive Science",
+    genre: "Cognitive Science",
     coverTheme: "saffron",
     tldr: "Passive re-reading creates an illusion of fluency while memory plunges within 48 hours; speaking ideas in plain words right before forgetting locks them in permanently.",
     sourceType: "document-ai",
@@ -259,11 +286,19 @@ Reviewing right before you are about to forget resets the decay curve and stretc
       {
         front: "Why does highlighting a textbook fool students into feeling confident?",
         back: "Fluency illusion—recognizing familiar words feels like knowing them, even though you cannot retrieve them unaided.",
+        genre: "Cognitive Science",
+        conceptTag: "Ebbinghaus Decay Curve",
+        explanation:
+          "Cognitive psychology separates recognition (spotting familiar text on a page) from retrieval (reconstructing an idea from blank memory). Highlighting only trains easy recognition, so your brain overestimates mastery until exam day when the textbook is gone.",
         memoryHook: "Recognition ≠ Retrieval.",
       },
       {
         front: "What is the core rule of the Feynman Technique?",
         back: "Explain the idea in simple, jargon-free language; wherever you stumble reveals the exact gap to re-study.",
+        genre: "Cognitive Science",
+        conceptTag: "Feynman Active Recall",
+        explanation:
+          "Named after physicist Richard Feynman, translating complex principles into everyday speech strips away borrowed terminology. If you cannot explain why a mechanism works in plain language, you have memorized labels rather than mental models.",
         memoryHook: "Jargon hides gaps; simple speech exposes them.",
       },
     ],
@@ -288,6 +323,7 @@ Reviewing right before you are about to forget resets the decay curve and stretc
     title: "Monetary Policy: How RBI Controls Inflation",
     author: "Indian Economy · Macroeconomics",
     subject: "Economics",
+    genre: "Economics & Policy",
     coverTheme: "plum",
     tldr: "The Reserve Bank of India adjusts the Repo Rate and Cash Reserve Ratio to cool down excess money flow when inflation spikes or boost growth during slowdowns.",
     sourceType: "sample",
@@ -337,11 +373,19 @@ CRR is the fraction of total deposits commercial banks must keep in cash with th
       {
         front: "What happens to EMI loan rates and inflation when RBI raises the Repo Rate?",
         back: "Banks pay more to borrow from RBI, so they raise loan EMIs, slowing borrowing and cooling inflation.",
+        genre: "Economics & Policy",
+        conceptTag: "Repo Rate Transmission",
+        explanation:
+          "Monetary transmission links central-bank policy to household wallets: because commercial banks rely on overnight RBI repo liquidity to balance their books, a Repo hike squeezes bank funding costs. Banks pass that cost onto borrowers via higher MCLR/EBLR loan rates, dampening aggregate demand.",
         memoryHook: "Higher Repo → Pricier EMIs → Less Spending → Lower Inflation.",
       },
       {
         front: "What is Cash Reserve Ratio (CRR)?",
         back: "The mandatory percentage of customer deposits banks must hold as cash with the RBI.",
+        genre: "Economics & Policy",
+        conceptTag: "Cash Reserve Ratio (CRR)",
+        explanation:
+          "Unlike the Repo Rate (which works by changing the *price* of credit), CRR changes the *quantity* of credit available. Every rupee locked in a non-interest-bearing RBI reserve cannot be multiplied through commercial lending, tightening money supply immediately.",
         memoryHook: "CRR = Cash Locked at RBI (drains liquidity when raised).",
       },
     ],

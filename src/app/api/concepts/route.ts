@@ -11,6 +11,7 @@ import type { ConceptNode, GeneratedFlashcardDraft, QuizQuestion } from "@/lib/t
 
 interface StudyPackResponse {
   title?: string;
+  genre?: string;
   tldr?: string;
   concepts?: Array<{
     title: string;
@@ -30,12 +31,25 @@ interface StudyPackResponse {
 
 function buildHeuristicStudyPack(text: string, titleHint?: string): {
   title: string;
+  genre: string;
   tldr: string;
   concepts: ConceptNode[];
   commonMisconception: string;
   starterFlashcards: GeneratedFlashcardDraft[];
   quiz: QuizQuestion[];
 } {
+  const lower = text.toLowerCase();
+  const genre =
+    /virtue|ethics|soul|meaning|stoic|kant|plato|dharma|karma|philosophy|consciousness|wisdom/.test(lower)
+      ? "Philosophy & Ethics"
+      : /cell|atom|energy|molecule|force|quantum|photosynthesis|biology|physics|chemistry|evolution/.test(lower)
+        ? "Natural Science"
+        : /constitution|article|court|statute|parliament|rights|justice|law/.test(lower)
+          ? "Law & Governance"
+          : /inflation|repo|market|gdp|fiscal|monetary|economy|demand/.test(lower)
+            ? "Economics & Policy"
+            : "General Non-Fiction";
+
   const sentences = text
     .split(/(?<=[.!?])\s+/)
     .map((s) => s.trim())
@@ -61,8 +75,11 @@ function buildHeuristicStudyPack(text: string, titleHint?: string): {
   );
 
   const starterFlashcards: GeneratedFlashcardDraft[] = concepts.map((c) => ({
-    front: `Explain "${c.title}" in simple everyday words.`,
+    front: `Explain "${c.title}" based on what you learned in this section.`,
     back: c.summary,
+    genre,
+    conceptTag: c.title,
+    explanation: `In the context of ${genre}, ${c.summary} Understanding this idea helps connect how the passage builds its core argument rather than memorizing isolated terms.`,
     memoryHook: c.keyTerms.length > 0 ? `Keywords: ${c.keyTerms.join(" · ")}` : c.title,
   }));
 
@@ -81,6 +98,7 @@ function buildHeuristicStudyPack(text: string, titleHint?: string): {
 
   return {
     title: titleHint?.trim() || "Custom Study Chapter",
+    genre,
     tldr: sentences[0]?.slice(0, 180) || text.slice(0, 180),
     concepts,
     commonMisconception:
@@ -120,22 +138,37 @@ export async function POST(req: Request) {
       });
     }
 
-    const prompt = `Turn this study passage into an engaging, bite-sized active-recall study pack.
+    const prompt = `First identify the exact genre/domain of this book passage (e.g., "Philosophy & Ethics", "Natural Science", "Law & Governance", "History & Society", "Economics & Policy", "Literature", "Computer Science", "Psychology & Self-Growth").
+Then turn this passage into an engaging, genre-authentic active-recall study pack.
+CRITICAL: For EVERY flashcard, write a proper, thoughtful "explanation" (2-3 crisp sentences) strictly relevant to the passage's topic and genre:
+- If Philosophy/Spirituality: explain the philosophical argument, core insight about human life/ethics, and why the thinker argues this.
+- If Science/Engineering: explain the step-by-step physical/chemical/biological/logical mechanism and why it happens.
+- If Law/Civics/Economics/History: explain the rationale, precedent/incentive loop, and real-world impact.
+- If Literature/Psychology: explain the deeper motive, narrative theme, or behavioral principle.
+
 Return ONLY valid JSON matching this exact schema:
 {
   "title": "concise chapter title",
+  "genre": "detected genre/domain",
   "tldr": "1 punchy sentence capturing the big picture",
   "concepts": [
     {
       "title": "short concept name",
       "summary": "1-sentence core truth",
-      "analogy": "1 simple everyday analogy anyone can picture",
+      "analogy": "1 simple everyday analogy matching the book's domain",
       "keyTerms": ["term1", "term2", "term3"]
     }
   ],
   "commonMisconception": "1-sentence common trap learners fall into",
   "starterFlashcards": [
-    { "front": "crisp recall question", "back": "clear concise answer", "memoryHook": "short memorable hook" }
+    {
+      "front": "crisp recall question",
+      "back": "clear concise direct answer",
+      "conceptTag": "matching concept name",
+      "genre": "detected genre/domain",
+      "explanation": "2-3 sentence genre-tailored explanation of the concept learned from this passage",
+      "memoryHook": "short memorable hook"
+    }
   ],
   "quiz": [
     {
@@ -146,7 +179,7 @@ Return ONLY valid JSON matching this exact schema:
     }
   ]
 }
-Include 3 concepts, 3 starterFlashcards, and 2 quiz questions. Keep text concise.
+Include 3 concepts, 3 starterFlashcards, and 2 quiz questions.
 
 Passage:
 ${samplePassageForAnalysis(text, 5500)}`;
@@ -156,11 +189,11 @@ ${samplePassageForAnalysis(text, 5500)}`;
       messages: [
         {
           role: "system",
-          content: "You are a brilliant Indian educator who makes dense textbooks crystal clear. Output valid JSON only.",
+          content: "You are a brilliant, genre-versatile educator who crafts deeply relevant explanations tailored to each book's field (science, philosophy, law, history, economics). Output valid JSON only.",
         },
         { role: "user", content: prompt },
       ],
-      maxTokens: 700,
+      maxTokens: 950,
       temperature: 0.25,
       reasoningEffort: "none",
     }).catch((err) => {
@@ -190,9 +223,20 @@ ${samplePassageForAnalysis(text, 5500)}`;
           }))
         : fallback.concepts;
 
+    const resolvedGenre = parsed?.genre || fallback.genre;
     const starterFlashcards: GeneratedFlashcardDraft[] =
       parsed?.starterFlashcards && parsed.starterFlashcards.length > 0
-        ? parsed.starterFlashcards.slice(0, 4)
+        ? parsed.starterFlashcards.slice(0, 4).map((fc, idx) => ({
+            front: fc.front,
+            back: fc.back,
+            genre: fc.genre || resolvedGenre,
+            conceptTag: fc.conceptTag || concepts[idx]?.title || "Key Concept",
+            explanation:
+              fc.explanation ||
+              concepts[idx]?.summary ||
+              "Review how this idea fits into the core thesis of the passage.",
+            memoryHook: fc.memoryHook,
+          }))
         : fallback.starterFlashcards;
 
     const quiz: QuizQuestion[] =
@@ -215,6 +259,7 @@ ${samplePassageForAnalysis(text, 5500)}`;
 
     return NextResponse.json({
       title: body.title?.trim() || parsed?.title || fallback.title,
+      genre: resolvedGenre,
       tldr: parsed?.tldr || fallback.tldr,
       concepts,
       commonMisconception: parsed?.commonMisconception || fallback.commonMisconception,
