@@ -10,6 +10,7 @@ import {
   deletePdfFileFromIdb,
   loadBooksFromIdb,
   loadCardsFromIdb,
+  markBuiltinDeleted,
   saveBooksToIdb,
   saveCardsToIdb,
 } from "@/lib/idb";
@@ -102,6 +103,7 @@ export default function HomePage() {
   };
 
   const handleDeleteBook = (bookId: string) => {
+    markBuiltinDeleted(bookId);
     void deletePdfFileFromIdb(bookId);
     setChapters((prev) => {
       const next = prev.filter((c) => c.id !== bookId);
@@ -196,6 +198,42 @@ export default function HomePage() {
 
   const enableBlur = useCallback(() => setBlurForRecall(true), []);
   const disableBlur = useCallback(() => setBlurForRecall(false), []);
+
+  // Lazy-hydrate full page arrays for pre-bundled library books (keeps initial bundle fast)
+  useEffect(() => {
+    if (!activeChapter?.pagesJsonUrl || (activeChapter.pages && activeChapter.pages.length > 0)) {
+      return;
+    }
+    let cancelled = false;
+    const url = activeChapter.pagesJsonUrl;
+    const bookId = activeChapter.id;
+
+    fetch(url)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { pageCount?: number; pages?: string[] } | null) => {
+        if (cancelled || !data?.pages?.length) return;
+        setChapters((prev) => {
+          const next = prev.map((c) =>
+            c.id === bookId && (!c.pages || c.pages.length === 0)
+              ? {
+                  ...c,
+                  pages: data.pages,
+                  pageCountHint: data.pageCount ?? data.pages!.length,
+                }
+              : c
+          );
+          void saveBooksToIdb(next);
+          return next;
+        });
+      })
+      .catch(() => {
+        // Ignore transient offline fetch errors cleanly
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeChapter?.id, activeChapter?.pagesJsonUrl, activeChapter?.pages]);
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden">

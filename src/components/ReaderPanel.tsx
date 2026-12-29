@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { PdfBookSpread } from "@/components/PdfBookSpread";
 import { speakTextWithBulbul, stopAllAudio } from "@/lib/audio";
-import { loadPdfFileFromIdb } from "@/lib/idb";
+import { loadPdfFileFromIdb, savePdfFileToIdb } from "@/lib/idb";
 import {
   SUPPORTED_LANGUAGES,
   type Chapter,
@@ -100,14 +100,27 @@ export function ReaderPanel({
       return;
     }
     setPdfPageIdx((chapter.lastReadSpread ?? 0) * 2);
-    void loadPdfFileFromIdb(chapter.id).then((blob) => {
+    void loadPdfFileFromIdb(chapter.id).then(async (cachedBlob) => {
       if (!active) return;
-      setPdfBlob(blob ?? null);
+      let resolved = cachedBlob;
+      if (!resolved && chapter.pdfUrl) {
+        try {
+          const res = await fetch(chapter.pdfUrl);
+          if (res.ok) {
+            resolved = await res.blob();
+            void savePdfFileToIdb(chapter.id, resolved);
+          }
+        } catch {
+          resolved = null;
+        }
+      }
+      if (!active) return;
+      setPdfBlob(resolved ?? null);
     });
     return () => {
       active = false;
     };
-  }, [chapter.id, chapter.hasPdf, chapter.lastReadSpread, readerView]);
+  }, [chapter.id, chapter.hasPdf, chapter.pdfUrl, chapter.lastReadSpread, readerView]);
 
   const activeTranslatedText =
     chapter.translationLanguage === targetLanguage && chapter.translatedText
@@ -119,7 +132,7 @@ export function ReaderPanel({
     [chapter.concepts, activeConceptId]
   );
 
-  const totalBookPages = chapter.pages?.length ?? 1;
+  const totalBookPages = chapter.pages?.length ?? chapter.pageCountHint ?? 1;
 
   const selectedOriginalSlice = useMemo(() => {
     if (chapter.pages && chapter.pages.length > 1 && chapter.originalText.length > 6000) {

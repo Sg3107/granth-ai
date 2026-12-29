@@ -1,3 +1,4 @@
+import { BUILTIN_BOOKS, BUILTIN_STARTER_CARDS } from "./builtin-books";
 import { loadChapters as loadLegacyChapters, loadFlashcards as loadLegacyCards } from "./storage";
 import type { Chapter, Flashcard } from "./types";
 
@@ -6,6 +7,30 @@ const DB_VERSION = 2;
 const BOOKS_STORE = "books";
 const CARDS_STORE = "flashcards";
 const PDF_STORE = "pdf_files";
+const DELETED_BUILTINS_KEY = "granth_ai_deleted_builtins_v1";
+
+function getDeletedBuiltinIds(): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(DELETED_BUILTINS_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw) as string[];
+    return new Set(Array.isArray(arr) ? arr : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function markBuiltinDeleted(bookId: string): void {
+  if (typeof window === "undefined" || !bookId.startsWith("builtin-")) return;
+  try {
+    const set = getDeletedBuiltinIds();
+    set.add(bookId);
+    window.localStorage.setItem(DELETED_BUILTINS_KEY, JSON.stringify([...set]));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -31,6 +56,22 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+function mergeBuiltins(existing: Chapter[]): { merged: Chapter[]; changed: boolean } {
+  const deleted = getDeletedBuiltinIds();
+  const byId = new Map(existing.map((b) => [b.id, b]));
+  let changed = false;
+
+  for (const builtin of BUILTIN_BOOKS) {
+    if (!byId.has(builtin.id) && !deleted.has(builtin.id)) {
+      byId.set(builtin.id, builtin);
+      changed = true;
+    }
+  }
+
+  const merged = [...byId.values()].sort((a, b) => b.createdAt - a.createdAt);
+  return { merged, changed };
+}
+
 export async function loadBooksFromIdb(): Promise<Chapter[]> {
   try {
     const db = await openDb();
@@ -41,23 +82,16 @@ export async function loadBooksFromIdb(): Promise<Chapter[]> {
       req.onerror = () => reject(req.error);
     });
 
-    // Keep only user-uploaded books (exclude any legacy demo sample-* entries)
-    const userBooks = books
-      .filter((b) => !b.id.startsWith("sample-"))
-      .sort((a, b) => b.createdAt - a.createdAt);
+    const filtered = books.filter((b) => !b.id.startsWith("sample-"));
+    const base = filtered.length > 0 ? filtered : loadLegacyChapters();
+    const { merged, changed } = mergeBuiltins(base);
 
-    if (books.length !== userBooks.length) {
-      await saveBooksToIdb(userBooks);
+    if (books.length !== filtered.length || changed || (filtered.length === 0 && merged.length > 0)) {
+      await saveBooksToIdb(merged);
     }
-    if (userBooks.length > 0) return userBooks;
-
-    const legacy = loadLegacyChapters();
-    if (legacy.length > 0) {
-      await saveBooksToIdb(legacy);
-    }
-    return legacy;
+    return merged;
   } catch {
-    return loadLegacyChapters();
+    return mergeBuiltins(loadLegacyChapters()).merged;
   }
 }
 
@@ -128,6 +162,16 @@ export async function deletePdfFileFromIdb(bookId: string): Promise<void> {
   }
 }
 
+function mergeBuiltinCards(existing: Flashcard[]): { merged: Flashcard[]; changed: boolean } {
+  const deleted = getDeletedBuiltinIds();
+  const chaptersWithCards = new Set(existing.map((c) => c.chapterId));
+  const toAdd = BUILTIN_STARTER_CARDS.filter(
+    (card) => !deleted.has(card.chapterId) && !chaptersWithCards.has(card.chapterId)
+  );
+  if (toAdd.length === 0) return { merged: existing, changed: false };
+  return { merged: [...existing, ...toAdd], changed: true };
+}
+
 export async function loadCardsFromIdb(): Promise<Flashcard[]> {
   try {
     const db = await openDb();
@@ -137,21 +181,18 @@ export async function loadCardsFromIdb(): Promise<Flashcard[]> {
       req.onsuccess = () => resolve((req.result as Flashcard[]) ?? []);
       req.onerror = () => reject(req.error);
     });
-    const userCards = cards.filter(
+    const cleaned = cards.filter(
       (c) => !c.chapterId.startsWith("sample-") && !c.id.startsWith("card-sample-")
     );
-    if (cards.length !== userCards.length) {
-      await saveCardsToIdb(userCards);
-    }
-    if (userCards.length > 0) return userCards;
+    const base = cleaned.length > 0 ? cleaned : loadLegacyCards();
+    const { merged, changed } = mergeBuiltinCards(base);
 
-    const legacy = loadLegacyCards();
-    if (legacy.length > 0) {
-      await saveCardsToIdb(legacy);
+    if (cards.length !== cleaned.length || changed) {
+      await saveCardsToIdb(merged);
     }
-    return legacy;
+    return merged;
   } catch {
-    return loadLegacyCards();
+    return mergeBuiltinCards(loadLegacyCards()).merged;
   }
 }
 
@@ -167,6 +208,6 @@ export async function saveCardsToIdb(cards: Flashcard[]): Promise<void> {
       tx.onerror = () => reject(tx.error);
     });
   } catch {
-    // ignore
+    // Fallback ignored cleanly
   }
 }

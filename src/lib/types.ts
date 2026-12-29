@@ -70,7 +70,10 @@ export interface Chapter {
   sourceLanguage: LanguageCode;
   originalText: string;
   pages?: string[];
+  pageCountHint?: number;
+  pagesJsonUrl?: string;
   hasPdf?: boolean;
+  pdfUrl?: string;
   pdfFileName?: string;
   lastReadSpread?: number;
   translatedText?: string;

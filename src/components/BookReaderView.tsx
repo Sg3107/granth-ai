@@ -132,6 +132,7 @@ export function BookReaderView({
   const [readerDisplay, setReaderDisplay] = useState<"book" | "pdf">("book");
   const [pdfBlob, setPdfBlob] = useState<Blob | null>(null);
   const [pdfBlobUrl, setPdfBlobUrl] = useState<string | null>(null);
+  const [loadingPdfBlob, setLoadingPdfBlob] = useState(false);
   const [flipDirection, setFlipDirection] = useState<"next" | "prev" | null>(null);
   const [fontScale, setFontScale] = useState<"sm" | "md" | "lg">("md");
   const [paperTheme, setPaperTheme] = useState<"parchment" | "sepia" | "evening">("parchment");
@@ -171,7 +172,7 @@ export function BookReaderView({
     setAnalyzeTo(Math.min(bookPages.length, rightPageNum < bookPages.length ? rightPageNum + 1 : leftPageNum + 1));
   }, [leftPageNum, rightPageNum, bookPages.length]);
 
-  // Load original PDF Blob from IndexedDB when opening a PDF-backed book
+  // Load original PDF Blob from IndexedDB (or fetch from pre-bundled pdfUrl & cache)
   useEffect(() => {
     let active = true;
     let createdUrl: string | null = null;
@@ -179,27 +180,43 @@ export function BookReaderView({
     if (!activeBook?.hasPdf) {
       setPdfBlob(null);
       setPdfBlobUrl(null);
+      setLoadingPdfBlob(false);
       setReaderDisplay("book");
       return;
     }
 
-    void loadPdfFileFromIdb(activeBook.id).then((blob) => {
+    setLoadingPdfBlob(true);
+    void loadPdfFileFromIdb(activeBook.id).then(async (cachedBlob) => {
       if (!active) return;
-      if (blob) {
-        createdUrl = URL.createObjectURL(blob);
-        setPdfBlob(blob);
+      let resolvedBlob = cachedBlob;
+      if (!resolvedBlob && activeBook.pdfUrl) {
+        try {
+          const res = await fetch(activeBook.pdfUrl);
+          if (res.ok) {
+            resolvedBlob = await res.blob();
+            void savePdfFileToIdb(activeBook.id, resolvedBlob);
+          }
+        } catch {
+          resolvedBlob = null;
+        }
+      }
+      if (!active) return;
+      if (resolvedBlob) {
+        createdUrl = URL.createObjectURL(resolvedBlob);
+        setPdfBlob(resolvedBlob);
         setPdfBlobUrl(createdUrl);
       } else {
         setPdfBlob(null);
         setPdfBlobUrl(null);
       }
+      setLoadingPdfBlob(false);
     });
 
     return () => {
       active = false;
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
-  }, [activeBook?.id, activeBook?.hasPdf]);
+  }, [activeBook?.id, activeBook?.hasPdf, activeBook?.pdfUrl]);
 
   const leftRawText = bookPages[leftPageNum] ?? "";
   const rightRawText = bookPages[rightPageNum] ?? "";
@@ -599,7 +616,8 @@ export function BookReaderView({
 
   if (mode === "shelf") {
     const totalPagesAcrossShelf = books.reduce(
-      (sum, b) => sum + (b.pages?.length ?? paginateTextIntoBookPages(b.originalText).length),
+      (sum, b) =>
+        sum + (b.pages?.length ?? b.pageCountHint ?? paginateTextIntoBookPages(b.originalText).length),
       0
     );
     const bookmarkedCount = books.filter((b) => (b.lastReadSpread ?? 0) > 0).length;
@@ -1098,7 +1116,9 @@ export function BookReaderView({
               {filteredBooks.map((book, idx) => {
                 const theme = COVER_STYLES[book.coverTheme ?? "saffron"];
                 const pagesCount =
-                  book.pages?.length ?? paginateTextIntoBookPages(book.originalText).length;
+                  book.pages?.length ??
+                  book.pageCountHint ??
+                  paginateTextIntoBookPages(book.originalText).length;
                 const bookmarkPage = (book.lastReadSpread ?? 0) * 2 + 1;
                 const isBookmarked = bookmarkPage > 1;
                 const readPct = Math.min(100, Math.round((bookmarkPage / Math.max(1, pagesCount)) * 100));
@@ -1259,7 +1279,7 @@ export function BookReaderView({
 
         <div className="flex flex-wrap items-center gap-2">
           {/* 2-Way View Switcher: 3D PDF Book | 3D Text Book */}
-          {pdfBlob && (
+          {(pdfBlob || loadingPdfBlob || activeBook?.hasPdf) && (
             <div className="inline-flex rounded-xl border border-[#dcd9ec] bg-[#f6f5fb] p-0.5 text-xs dark:border-[#2e3159] dark:bg-[#0d0e1f]">
               {(
                 [
@@ -1514,7 +1534,13 @@ export function BookReaderView({
       )}
 
       {/* 3D Original PDF Book View OR 3D Text Book */}
-      {pdfBlob && readerDisplay === "pdf" ? (
+      {readerDisplay === "pdf" && loadingPdfBlob ? (
+        <div className="flex h-[520px] flex-col items-center justify-center rounded-3xl border border-[#e3e0f0] bg-white/90 text-sm text-[#5d5f78] dark:border-[#2a2c4f] dark:bg-[#121428] dark:text-[#cbd0ed]">
+          <Loader2 className="mb-3 h-7 w-7 animate-spin text-[#5b4bff]" />
+          <p className="font-semibold">Loading 3D PDF Book ({activeBook?.pdfFileName ?? activeBook?.title})...</p>
+          <p className="mt-1 text-xs opacity-75">Caching locally in your browser so next open is instant.</p>
+        </div>
+      ) : pdfBlob && readerDisplay === "pdf" ? (
         <div className="space-y-3">
           {pdfBlobUrl && (
             <div className="flex items-center justify-between px-1 text-xs text-[#665e56] dark:text-[#9fa2c4]">
